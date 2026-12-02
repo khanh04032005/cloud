@@ -13,8 +13,8 @@ catalogs:
       specifier: ^2.3.0
       version: 2.3.0
     i18next:
-      specifier: ^26.5.8
-      version: 26.5.8
+      specifier: ^27.2.10
+      version: 27.2.10
     socket.io:
       specifier: ^4.8.4
       version: 4.8.4
@@ -92,7 +92,7 @@ importers:
         version: 24.19.2
       i18next:
         specifier: 'catalog:'
-        version: 26.5.8(typescript@7.0.2)
+        version: 27.2.10(typescript@7.0.2)
 
   packages/socket:
     dependencies:
@@ -220,7 +220,7 @@ importers:
         version: 2.3.0
       i18next:
         specifier: 'catalog:'
-        version: 26.5.8(typescript@7.0.2)
+        version: 27.2.10(typescript@7.0.2)
       i18next-browser-languagedetector:
         specifier: ^8.3.1
         version: 8.3.1
@@ -253,7 +253,7 @@ importers:
         version: 2.6.1(@types/react-dom@19.3.0(@types/react@19.3.1))(@types/react@19.3.1)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
       react-i18next:
         specifier: ^17.1.6
-        version: 17.1.6(i18next@26.5.8(typescript@7.0.2))(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(typescript@7.0.2)
+        version: 17.1.6(i18next@27.2.10(typescript@7.0.2))(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(typescript@7.0.2)
       socket.io-client:
         specifier: 'catalog:'
         version: 4.8.4
@@ -2580,8 +2580,9 @@ packages:
   i18next-browser-languagedetector@8.3.1:
     resolution: {integrity: sha512-W7dfKWlmaxuy5zsKsu8vKm7SQ0R6T1Tw7XRMKCh3bt98q9m5Q73GKF1PiqtvcwzC+AZvfUCugbfcIYQkDfHeAg==}
 
-  i18next@26.5.8:
-    resolution: {integrity: sha512-EQx2RyhwINMekbykhZpAJQ2ILeJqnYOpRjWEkSVv45pR8yeVbb0thr2zxQ+dOo365OIb7h06BKPtt16WE8Wliw==}
+  i18next@27.2.10:
+    resolution: {integrity: sha512-v2hQPOZ4yvfhK5CNyXevVjneTX85rDxgTKSV96tftmp89yrF1MEFIDV0i6jYKEnzR3lnWDe62HktDFy6624/UQ==}
+    engines: {node: '>=22'}
     peerDependencies:
       typescript: ^5 || ^6 || ^7
     peerDependenciesMeta:
@@ -5459,7 +5460,7 @@ snapshots:
     dependencies:
       '@babel/runtime': 7.29.10
 
-  i18next@26.5.8(typescript@7.0.2):
+  i18next@27.2.10(typescript@7.0.2):
     optionalDependencies:
       typescript: 7.0.2
 
@@ -5846,11 +5847,11 @@ snapshots:
       '@types/react': 19.3.1
       '@types/react-dom': 19.3.0(@types/react@19.3.1)
 
-  react-i18next@17.1.6(i18next@26.5.8(typescript@7.0.2))(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(typescript@7.0.2):
+  react-i18next@17.1.6(i18next@27.2.10(typescript@7.0.2))(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(typescript@7.0.2):
     dependencies:
       '@babel/runtime': 7.29.10
       html-parse-stringify: 4.0.1
-      i18next: 26.5.8(typescript@7.0.2)
+      i18next: 27.2.10(typescript@7.0.2)
       react: 19.3.1
       use-sync-external-store: 1.7.0(react@19.3.1)
     optionalDependencies:
