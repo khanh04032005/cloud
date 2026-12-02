@@ -114,3 +114,29 @@ Người dùng đã cài AWS CLI 2.41.2 và Terraform 1.17.2 tại `~/.local/bin
   ```
   Nếu vẫn AccessDenied: xem JSON thực sự đang lưu/gắn trên user, không tiếp tục đoán rồi mở rộng quyền hàng loạt. Nếu ARN: role tồn tại. Nếu NoSuchEntity: hướng dẫn `aws iam create-service-linked-role --aws-service-name rds.amazonaws.com --query 'Role.Arn' --output text`, dùng quyền SLR đã cấp; xử lý lỗi cụ thể nếu có. Sau khi thông quyền/role mới tạo lại `terraform -chdir=infra/envs/dev plan -out=dev.tfplan`, xem kết quả trước apply.
 - Chưa deploy ứng dụng lên EKS, chưa đổi replica/addon trong profile Helm, chưa nghiệm thu AWS. Không tự dùng lệnh destroy/down khi mở lại phiên. Dọn môi trường có thể xóa dữ liệu: RDS hiện không backup và skip_final_snapshot=true.
+
+## Checkpoint 02/12 — trạng thái thật (đã kiểm tra bằng lệnh chỉ đọc)
+
+- Terraform dev đã apply đủ (EKS, node t3.small, RDS, Redis, Kafka EC2 `i-0b699af9fe7789e16` IP `10.0.11.16`, NAT, IRSA). ALB controller và Helm release `razzia` cài ngày 26/11, tag `kind-tested-20261120-152859`, 1 replica mỗi app.
+- ALB `k8s-razzia-razzia-6bb74557b4-1561683743.ap-southeast-2.elb.amazonaws.com`: `/`, `/health/ready` trả 200. web và socket Running.
+- **publisher/score/stats CrashLoop ~1580 lần trong 5 ngày: `ECONNREFUSED 10.0.11.16:9092`** → máy Kafka sống, SG thông, nhưng Kafka không chạy. Không đọc được log vì user thiếu `ec2:GetConsoleOutput` và `ssm:SendCommand`. Giả thuyết (chưa xác nhận): user_data chạy khi NAT chưa sẵn, dnf/curl lỗi, `set -e` dừng trước khi tạo kafka.service.
+- Đã sửa `kafka-user-data.sh.tftpl`: chờ Internet, retry dnf/curl, quote `Environment="KAFKA_HEAP_OPTS=..."`. `terraform validate` đạt. Đổi user_data ⇒ plan sẽ replace Kafka EC2 ⇒ IP mới ⇒ phải cập nhật `KAFKA_BROKERS` trong secret `razzia-env` rồi restart 3 worker.
+- Thêm `scripts/bench/eks.sh` (E03): cùng luồng/cột với e01.sh, bắn vào ALB, CPU/RAM lấy từ cgroup pod socket qua kubectl exec. Chưa chạy.
+- 02/12: người dùng báo **còn 4 ngày là nộp** (khoảng 06/12, sớm hơn mốc 20/12 ghi ở trên) và muốn thu hẹp phạm vi. Kafka EC2 mới `i-0e5d495569f16db3b` IP `10.0.10.174`, secret đã patch; tải Kafka từ archive.apache.org chỉ ~114 KB/s (~18 phút) → nên mirror tgz lên S3.
+
+## Phạm vi đã thu hẹp (chốt 02/12, nộp ~06/12)
+
+- **Cắt:** HPA, Cluster Autoscaler, trải pod 2 node, Prometheus/Grafana, CI/CD lên ECR, so sánh t3/c6i (chỉ lý thuyết + minh chứng ENA/NVMe), E02, media S3, 9/12 thí nghiệm của D. Các mục này ghi vào báo cáo là "đã cấu hình/hướng phát triển".
+- **Giữ:** VPC, EKS, ALB, RDS, Redis, Kafka EC2 + 3 worker, ECR, Terraform, Helm; Lambda import (FaaS, bắt buộc), export nếu kịp.
+- **Thí nghiệm còn lại:** (1) eks.sh 50/100/200 random so với E01; (2) kill pod socket giữa ván; (3) 1 vs 2 replica bằng kubectl scale (phần làm thật duy nhất của Elasticity).
+- Giữ môi trường chạy tới khi nộp (~5 USD/ngày, ước tính), nộp xong mới helm uninstall → terraform destroy.
+- 02/12 19:43 (giờ VN): Kafka mới đã mở cổng 9092; cần restart 3 worker rồi mới bắt đầu thí nghiệm 1.
+
+## Bổ sung phạm vi 03/12 (deadline đã dư)
+
+- **Thêm lại mục Elasticity đầy đủ: HPA + Cluster Autoscaler + drain node.** Thứ tự: làm xong 3 thí nghiệm lõi + Lambda import trước, rồi mới làm mục này.
+  1. Terraform: `node_max` 1 → 2 trong `infra/envs/dev/sydney.auto.tfvars` (file bị Git bỏ qua), plan/apply. IRSA Cluster Autoscaler đã có (`cluster_autoscaler_role_arn`).
+  2. Cài metrics-server và Cluster Autoscaler (Helm), bật `apps.socket.hpa.enabled=true` (min 1, max 2–3) và PDB khi có 2 node.
+  3. Thí nghiệm E04: chạy tải tăng dần → đo thời gian HPA thêm pod, thời gian pod Pending → node mới Ready (kỳ vọng 2–4 phút), ack p95 trong lúc scale; sau đó drain node khi đang có ván.
+  4. Báo cáo: chuỗi nhân quả CPU → HPA → Pending → CA → node mới; chi phí thêm khi scale.
+- Ngày 03/12: cả 5 pod Running ổn định ~10 giờ. Chưa chạy thí nghiệm nào, chưa commit.

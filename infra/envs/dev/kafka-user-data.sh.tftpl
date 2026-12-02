@@ -5,9 +5,22 @@ set -euxo pipefail
 KAFKA_VERSION=3.9.1
 export KAFKA_HOME=/opt/kafka
 
-dnf install -y java-21-amazon-corretto-headless
+# Máy này boot cùng lúc với NAT instance: chờ có Internet rồi mới tải, nếu không
+# dnf/curl lỗi ngay lần đầu và set -e dừng cả script (kafka.service không được tạo).
+for i in $(seq 1 60); do
+  curl -fsS -o /dev/null --max-time 5 https://archive.apache.org/ && break
+  echo "chờ NAT ($i/60)"
+  sleep 10
+done
 
-curl -fsSL "https://archive.apache.org/dist/kafka/$${KAFKA_VERSION}/kafka_2.13-$${KAFKA_VERSION}.tgz" -o /tmp/kafka.tgz
+for i in 1 2 3 4 5; do
+  dnf install -y java-21-amazon-corretto-headless && break
+  sleep 15
+done
+java -version
+
+curl -fsSL --retry 10 --retry-delay 10 --retry-all-errors \
+  "https://archive.apache.org/dist/kafka/$${KAFKA_VERSION}/kafka_2.13-$${KAFKA_VERSION}.tgz" -o /tmp/kafka.tgz
 mkdir -p "$KAFKA_HOME"
 tar -xzf /tmp/kafka.tgz -C "$KAFKA_HOME" --strip-components=1
 
@@ -30,7 +43,7 @@ Description=Kafka (KRaft, single node)
 After=network-online.target
 
 [Service]
-Environment=KAFKA_HEAP_OPTS=-Xms512m -Xmx1g
+Environment="KAFKA_HEAP_OPTS=-Xms512m -Xmx1g"
 ExecStart=$KAFKA_HOME/bin/kafka-server-start.sh $KAFKA_HOME/config/razzia-server.properties
 Restart=on-failure
 LimitNOFILE=100000
