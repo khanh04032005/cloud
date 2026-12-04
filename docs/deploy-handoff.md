@@ -15,7 +15,7 @@ Môi trường **đang chạy** ở Sydney (`ap-southeast-2`), account `25178311
 | ALB | `k8s-razzia-razzia-6bb74557b4-1561683743.ap-southeast-2.elb.amazonaws.com` |
 | Kafka EC2 | `i-0e5d495569f16db3b`, `10.0.10.174:9092`, topic `answers` 3 partition |
 | Thí nghiệm trên EKS | **Chưa chạy** |
-| Lambda import/export (D) | **Chưa deploy** |
+| Lambda import/export (D) | **Chưa deploy**. Terraform đã sửa runtime, region, CA của RDS |
 
 ## 2. Phạm vi nộp bài (đã chốt)
 
@@ -105,7 +105,7 @@ Nếu pod thứ 2 `Pending` vì thiếu RAM trên node 2 GiB: dừng thí nghi�
 
 ### 5.4 Lambda import (D)
 
-Sửa `role-d/infra/s3_lambda.tf`: `runtime = "nodejs22.x"` cho cả 2 hàm. Rồi:
+Terraform đã sẵn: runtime `nodejs22.x`, region mặc định Sydney, biến `NODE_EXTRA_CA_CERTS` để tin chứng chỉ RDS. Ước tính 1–2 giờ kể cả gỡ lỗi quyền IAM. Cần thêm `npm` và `zip` trên máy.
 
 ```bash
 cd role-d && node lambda/package-lambdas.mjs && cd ..
@@ -125,8 +125,8 @@ terraform -chdir=role-d/infra apply lambda.tfplan
 
 - Đường dẫn zip: kiểm tra lại theo output của `package-lambdas.mjs`.
 - Dùng SG của node EKS vì RDS đã cho phép SG này vào cổng 5432. Lambda đọc S3 qua S3 Gateway Endpoint có sẵn.
-- `aws_region` mặc định trong file là Singapore (bị chặn): luôn truyền `ap-southeast-2`.
-- Code bật kiểm tra chứng chỉ TLS (`rejectUnauthorized: true`). Nếu log Lambda báo `self-signed certificate in certificate chain`: đóng gói CA bundle của RDS vào zip và trỏ `NODE_EXTRA_CA_CERTS` tới file đó.
+- Code bật kiểm tra chứng chỉ TLS (`rejectUnauthorized: true`). Từ Node.js 20, Lambda không tự nạp CA của RDS, nên Terraform đặt `NODE_EXTRA_CA_CERTS=/var/runtime/ca-cert.pem` (theo tài liệu AWS Lambda Node.js). Nếu log vẫn báo lỗi chứng chỉ thì kiểm tra biến này trên hàm.
+- Lambda trong VPC tạo ENI khi apply, mất thêm 1–2 phút. Khi destroy, ENI này có thể giữ subnet tới ~20 phút: destroy `role-d/infra` **trước** `scripts/aws/down.sh`.
 - Lỗi `AccessDenied` khi apply: gửi đúng action bị thiếu cho người quản lý IAM, đừng xin quyền admin.
 
 Kiểm tra: upload một file vào `s3://<bucket imports>/imports/<ten>.json`, xem log ở CloudWatch log group của hàm import, rồi kiểm tra quiz mới xuất hiện trong trang manager.
@@ -148,6 +148,7 @@ Chụp Console: VPC/subnet, EKS, RDS, ElastiCache, ECR, EC2 (node, NAT, Kafka), 
 ### 5.6 Sau khi nộp và demo xong
 
 ```bash
+terraform -chdir=role-d/infra destroy     # Lambda trước, truyền lại các -var như lúc apply
 scripts/aws/down.sh
 scripts/aws/leftovers.sh           # cần trống
 ```

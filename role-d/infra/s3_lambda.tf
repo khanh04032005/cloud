@@ -177,7 +177,7 @@ resource "aws_cloudwatch_log_group" "export" {
 resource "aws_lambda_function" "import" {
   function_name = "${var.name_prefix}-import-questions-${random_id.suffix.hex}"
   role          = aws_iam_role.lambda.arn
-  runtime       = "nodejs20.x"
+  runtime       = "nodejs22.x"
   handler       = "index.handler"
   filename      = var.import_zip_path
   timeout       = 30
@@ -189,6 +189,8 @@ resource "aws_lambda_function" "import" {
     variables = {
       DATABASE_URL     = var.database_url
       QUESTION_LICENSE = var.question_license
+      # Từ Node.js 20, Lambda không tự nạp CA của RDS; thiếu dòng này thì pg báo lỗi chứng chỉ.
+      NODE_EXTRA_CA_CERTS = "/var/runtime/ca-cert.pem"
     }
   }
 
@@ -207,7 +209,7 @@ resource "aws_lambda_function" "import" {
 resource "aws_lambda_function" "export" {
   function_name = "${var.name_prefix}-export-results-${random_id.suffix.hex}"
   role          = aws_iam_role.lambda.arn
-  runtime       = "nodejs20.x"
+  runtime       = "nodejs22.x"
   handler       = "index.handler"
   filename      = var.export_zip_path
   timeout       = 60
@@ -217,8 +219,9 @@ resource "aws_lambda_function" "export" {
 
   environment {
     variables = {
-      DATABASE_URL  = var.database_url
-      EXPORT_BUCKET = aws_s3_bucket.exports.bucket
+      DATABASE_URL        = var.database_url
+      EXPORT_BUCKET       = aws_s3_bucket.exports.bucket
+      NODE_EXTRA_CA_CERTS = "/var/runtime/ca-cert.pem"
     }
   }
 
