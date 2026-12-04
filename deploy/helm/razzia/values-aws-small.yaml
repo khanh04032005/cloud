@@ -1,0 +1,18 @@
+# Profile nhỏ cho AWS (1 node t3.small, 2 GiB RAM): đúng cấu hình đang chạy từ 26/11.
+# scripts/aws/up.sh dùng file này mặc định. Không có HPA, không có PDB (1 replica thì PDB
+# minAvailable: 1 sẽ chặn drain node).
+apps:
+  web:
+    replicas: 1
+  socket:
+    replicas: 1
+    hpa:
+      enabled: false
+    pdb:
+      enabled: false
+  publisher:
+    replicas: 1
+  score:
+    replicas: 1
+  stats:
+    replicas: 1

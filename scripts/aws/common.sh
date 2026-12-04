@@ -6,10 +6,11 @@ TF_DIR="$ROOT/infra/envs/dev"
 RUN_FILE="$ROOT/infra/.current-run"
 RUNS_CSV="$ROOT/infra/runs.csv"
 
-export AWS_REGION="${AWS_REGION:-ap-southeast-1}"
+# Sydney là region được gán cho account; Singapore (ap-southeast-1) bị SCP chặn.
+export AWS_REGION="${AWS_REGION:-ap-southeast-2}"
 CLUSTER="${CLUSTER:-razzia}"
 APP_RELEASE="${APP_RELEASE:-razzia}"
-APP_NS="${APP_NS:-default}"
+APP_NS="${APP_NS:-razzia}"
 
 log() { printf '\033[1;34m==>\033[0m %s\n' "$*"; }
 warn() { printf '\033[1;33m!!\033[0m %s\n' "$*" >&2; }

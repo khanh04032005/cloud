@@ -87,6 +87,13 @@ class DeployScriptContracts(unittest.TestCase):
         deploy = next(c for c in calls if c[:4] == ["helm", "upgrade", "--install", "razzia"])
         for arg in ("image.registry=example.invalid/razzia", "image.tag=abc1234", "configRevision=42", "monitoring.enabled=false", "apps.socket.hpa.enabled=false"):
             self.assertIn(arg, deploy)
+        self.assertTrue(deploy[deploy.index("-f") + 1].endswith("deploy/helm/razzia/values-aws-small.yaml"))
+        installs = [c[3] for c in calls if c[:3] == ["helm", "upgrade", "--install"]]
+        self.assertNotIn("cluster-autoscaler", installs)
+        self.assertNotIn("metrics-server", installs)
+        kafka_check = next(c for c in calls if c[:2] == ["kubectl", "-n"] and "run" in c)
+        self.assertLess(calls.index(kafka_check), calls.index(deploy))
+        self.assertEqual(kafka_check[-2:], ["kafka.internal", "9092"])
 
     def test_new_credentials_and_explicit_configuration(self):
         calls = self.run_deploy(MANAGER_PASSWORD="override-password", ECR_PREFIX="registry.internal/razzia", MONITORING="1", AUTOSCALING="true")
@@ -98,6 +105,9 @@ class DeployScriptContracts(unittest.TestCase):
         deploy = next(c for c in calls if c[:4] == ["helm", "upgrade", "--install", "razzia"])
         for arg in ("image.registry=registry.internal/razzia", "monitoring.enabled=true", "apps.socket.hpa.enabled=true"):
             self.assertIn(arg, deploy)
+        installs = [c[3] for c in calls if c[:3] == ["helm", "upgrade", "--install"]]
+        self.assertIn("cluster-autoscaler", installs)
+        self.assertIn("metrics-server", installs)
 
 
 if __name__ == "__main__":

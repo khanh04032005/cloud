@@ -5,7 +5,7 @@ infra/
   bootstrap/   # chạy 1 lần, luôn giữ: bucket state, ECR (web/socket/worker/migrate), Budget + cảnh báo bất thường
   envs/dev/    # dựng/hủy mỗi buổi: VPC, NAT instance, EKS (Spot), RDS, Redis, Kafka EC2, IRSA
 scripts/aws/
-  up.sh        # terraform apply + addon (ALB controller, metrics-server, CA) + secret + deploy app
+  up.sh        # terraform apply + ALB controller + secret + chờ Kafka + deploy app (profile nhỏ)
   down.sh      # xóa Ingress → chờ ALB biến mất → terraform destroy → kiểm tra đồ sót
   leftovers.sh # chỉ đọc: liệt kê thứ còn tính tiền
 ```
@@ -28,8 +28,8 @@ Sau đó vào Billing → Cost allocation tags, bật hai tag `RunId` và `Proje
 
 ```bash
 scripts/aws/up.sh                    # ~15-20 phút
-TAG=<git-sha> scripts/aws/up.sh      # deploy 4 image cùng tag từ ECR qua Helm
-TAG=<git-sha> AUTOSCALING=true scripts/aws/up.sh  # bật HPA socket
+TAG=<image-tag> scripts/aws/up.sh    # deploy 4 image cùng tag từ ECR qua Helm (+~20 phút chờ Kafka lần đầu)
+TAG=<image-tag> AUTOSCALING=true scripts/aws/up.sh  # metrics-server + CA + HPA (ngoài phạm vi nộp bài)
 MONITORING=1 scripts/aws/up.sh       # thêm Prometheus/Grafana
 scripts/aws/down.sh                  # LUÔN chạy khi xong
 ```
@@ -37,12 +37,12 @@ scripts/aws/down.sh                  # LUÔN chạy khi xong
 Mỗi lần `down` sẽ ghi một dòng vào `infra/runs.csv` (RunId, giờ bật, giờ tắt, số giờ).
 
 Helm chart và chiến lược test: [deploy/helm/razzia](../deploy/helm/razzia/README.md).
-`up.sh` lấy registry từ bootstrap state (hoặc `ECR_PREFIX`), tạo namespace trước
+`up.sh` lấy registry từ bootstrap state, nếu máy không có state thì suy ra từ account (hoặc đặt `ECR_PREFIX`), tạo namespace trước
 Secret và giữ JWT/password qua các lần deploy. Bootstrap cần apply lại để tạo
 repository `migrate` nếu trước đó chỉ có ba repository; cần push đủ bốn image
 `web`, `socket`, `worker`, `migrate` trước khi deploy app.
 
-## Chi phí (ap-southeast-1, ước tính, kiểm lại bằng Pricing Calculator)
+## Chi phí (số cũ tính cho ap-southeast-1; đang chạy ở ap-southeast-2, ước tính, kiểm lại bằng Pricing Calculator)
 
 | Thành phần           | Mặc định ở đây                        | USD/giờ   | Nếu không tối ưu                  |
 | -------------------- | ------------------------------------- | --------- | --------------------------------- |

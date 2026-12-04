@@ -132,11 +132,9 @@ Người dùng đã cài AWS CLI 2.41.2 và Terraform 1.17.2 tại `~/.local/bin
 - Giữ môi trường chạy tới khi nộp (~5 USD/ngày, ước tính), nộp xong mới helm uninstall → terraform destroy.
 - 02/12 19:43 (giờ VN): Kafka mới đã mở cổng 9092; cần restart 3 worker rồi mới bắt đầu thí nghiệm 1.
 
-## Bổ sung phạm vi 03/12 (deadline đã dư)
+## Cập nhật 04/12: bàn giao
 
-- **Thêm lại mục Elasticity đầy đủ: HPA + Cluster Autoscaler + drain node.** Thứ tự: làm xong 3 thí nghiệm lõi + Lambda import trước, rồi mới làm mục này.
-  1. Terraform: `node_max` 1 → 2 trong `infra/envs/dev/sydney.auto.tfvars` (file bị Git bỏ qua), plan/apply. IRSA Cluster Autoscaler đã có (`cluster_autoscaler_role_arn`).
-  2. Cài metrics-server và Cluster Autoscaler (Helm), bật `apps.socket.hpa.enabled=true` (min 1, max 2–3) và PDB khi có 2 node.
-  3. Thí nghiệm E04: chạy tải tăng dần → đo thời gian HPA thêm pod, thời gian pod Pending → node mới Ready (kỳ vọng 2–4 phút), ack p95 trong lúc scale; sau đó drain node khi đang có ván.
-  4. Báo cáo: chuỗi nhân quả CPU → HPA → Pending → CA → node mới; chi phí thêm khi scale.
-- Ngày 03/12: cả 5 pod Running ổn định ~10 giờ. Chưa chạy thí nghiệm nào, chưa commit.
+- **HPA + Cluster Autoscaler đã bỏ hẳn** (thêm lại ngày 03/12 rồi bỏ ngày 04/12 vì thiếu thời gian). Phạm vi giữ đúng như mục "Phạm vi đã thu hẹp" ở trên.
+- **Người deploy tiếp theo là teammate**, Triết giao lại account hiện tại. Hướng dẫn đầy đủ: [docs/deploy-handoff.md](docs/deploy-handoff.md).
+- Script đã sửa cho người khác chạy được: `common.sh` mặc định Sydney + namespace `razzia`; `up.sh` chỉ cài autoscaler khi `AUTOSCALING=true`, tự suy ECR từ account nếu không có state bootstrap, chờ Kafka trước khi deploy, dùng `deploy/helm/razzia/values-aws-small.yaml`. `scripts/test-helm.sh`: 13/13 đạt.
+- 03/12: cả 5 pod Running ổn định. Chưa chạy thí nghiệm nào, Lambda chưa deploy.
