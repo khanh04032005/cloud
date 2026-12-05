@@ -2,6 +2,9 @@ import { config } from "./config.mjs"
 import { kafka, pool, shutdownOnSignal } from "./runtime.mjs"
 import { inc, setGauge, startMetrics } from "./metrics.mjs"
 
+const BATCH_CONCURRENCY = Number(process.env.WORKER_CONCURRENCY ?? 8)
+const LAG_POLL_MS = Number(process.env.LAG_POLL_MS ?? 2000)
+
 export async function runWorker(groupId, port, handle) {
   const consumer = kafka.consumer({ groupId, allowAutoTopicCreation: false })
   const admin = kafka.admin()
@@ -52,18 +55,47 @@ export async function runWorker(groupId, port, handle) {
   console.log(`${groupId} worker started; topic=${config.topic}`)
   await consumer.run({
     autoCommit: false,
-    eachMessage: async ({ topic, partition, message }) => {
-      if (!message.value) {
-        throw new Error(`Empty Kafka message at ${partition}:${message.offset}`)
+    eachBatchAutoResolve: false,
+    partitionsConsumedConcurrently: 3,
+    eachBatch: async (payload) => {
+      const { topic, partition, messages } = payload.batch
+
+      if (messages.length === 0) {
+        return
       }
-      await handle(message.value.toString())
-      await consumer.commitOffsets([
-        { topic, partition, offset: (BigInt(message.offset) + 1n).toString() },
-      ])
-      inc("razzia_kafka_messages_processed_total")
+
+      for (let i = 0; i < messages.length; i += BATCH_CONCURRENCY) {
+        if (!payload.isRunning() || payload.isStale()) {
+          return
+        }
+
+        const slice = messages.slice(i, i + BATCH_CONCURRENCY)
+        await Promise.all(
+          slice.map(async (message) => {
+            if (!message.value) {
+              throw new Error(
+                `Empty Kafka message at ${partition}:${message.offset}`,
+              )
+            }
+
+            await handle(message.value.toString())
+          }),
+        )
+        const lastInSlice = slice[slice.length - 1]
+        payload.resolveOffset(lastInSlice.offset)
+        await consumer.commitOffsets([
+          {
+            topic,
+            partition,
+            offset: (BigInt(lastInSlice.offset) + 1n).toString(),
+          },
+        ])
+        inc("razzia_kafka_messages_processed_total", slice.length)
+        await payload.heartbeat()
+      }
     },
   })
-  const timer = setInterval(updateLag, 15000)
+  const timer = setInterval(updateLag, LAG_POLL_MS)
   timer.unref()
   void updateLag()
 }

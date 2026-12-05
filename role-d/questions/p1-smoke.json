@@ -1,0 +1,24 @@
+{
+  "gameMode": "quiz",
+  "subject": "P1 smoke test 2x2",
+  "questions": [
+    {
+      "type": "single",
+      "question": "P1: 2 + 2 = ?",
+      "answers": ["4", "5"],
+      "solutions": [0],
+      "cooldown": 3,
+      "time": 5,
+      "maxPoints": 1
+    },
+    {
+      "type": "single",
+      "question": "P1: 3 + 3 = ?",
+      "answers": ["6", "7"],
+      "solutions": [0],
+      "cooldown": 3,
+      "time": 5,
+      "maxPoints": 1
+    }
+  ]
+}

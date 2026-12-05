@@ -44,7 +44,11 @@ async function loadCategory(root, category) {
   const file = path.join(root, category)
   const text = await readFile(file, "utf8")
 
-  return { category, text, sha256: createHash("sha256").update(text).digest("hex") }
+  return {
+    category,
+    text,
+    sha256: createHash("sha256").update(text).digest("hex"),
+  }
 }
 
 async function main() {
@@ -63,7 +67,9 @@ async function main() {
   }
 
   const available = new Set(await readdir(root))
-  const categories = DEFAULT_CATEGORIES.filter((category) => available.has(category))
+  const categories = DEFAULT_CATEGORIES.filter((category) =>
+    available.has(category),
+  )
 
   if (categories.length === 0) {
     throw new Error(`Không thấy category nào trong ${root}`)
@@ -98,21 +104,21 @@ async function main() {
 
   const ordered = shuffled(pool, seed)
   const bank = ordered.slice(0, bankLimit).map(withoutCategory)
-  const load = ordered.slice(0, loadLimit).map((question) =>
-    withoutCategory({ ...question, time: 10 }),
-  )
+  const load = ordered
+    .slice(0, loadLimit)
+    .map((question) => withoutCategory({ ...question, time: 10 }))
 
   const bankQuiz = quiz("OpenTriviaQA — ngân hàng câu hỏi", bank)
   const loadQuiz = quiz("OpenTriviaQA — tập đo tải", load)
 
-  for (const [name, doc] of [
-    ["bank", bankQuiz],
-    ["load", loadQuiz],
+  for (const entry of [
+    { name: "bank", doc: bankQuiz },
+    { name: "load", doc: loadQuiz },
   ]) {
-    const result = validateRazziaQuiz(doc)
+    const result = validateRazziaQuiz(entry.doc)
 
     if (!result.ok) {
-      throw new Error(`${name}: ${result.errors.join(" ")}`)
+      throw new Error(`${entry.name}: ${result.errors.join(" ")}`)
     }
   }
 
@@ -141,10 +147,7 @@ async function main() {
     path.join(outDir, "manifest.json"),
     `${JSON.stringify(manifest, null, 2)}\n`,
   )
-  await writeFile(
-    path.join(outDir, "ATTRIBUTION.md"),
-    attribution(manifest),
-  )
+  await writeFile(path.join(outDir, "ATTRIBUTION.md"), attribution(manifest))
 
   console.log(
     `Wrote ${bank.length} bank + ${load.length} load questions to ${outDir}`,
@@ -152,7 +155,7 @@ async function main() {
 }
 
 function withoutCategory(question) {
-  const { category, ...rest } = question
+  const { category: _category, ...rest } = question
   return rest
 }
 

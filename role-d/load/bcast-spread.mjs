@@ -17,12 +17,16 @@ export function parse(text) {
     const m = LINE.exec(line)
 
     if (!m) {
-      if (line.trim()) other.push(line)
+      if (line.trim()) {
+        other.push(line)
+      }
       continue
     }
 
     const key = `${m[1]}#${m[2]}`
-    if (!groups.has(key)) groups.set(key, [])
+    if (!groups.has(key)) {
+      groups.set(key, [])
+    }
     groups.get(key).push(Number(m[3]))
   }
 
@@ -30,8 +34,13 @@ export function parse(text) {
 }
 
 function pct(sorted, p) {
-  if (sorted.length === 0) return null
-  const i = Math.min(sorted.length - 1, Math.ceil((p / 100) * sorted.length) - 1)
+  if (sorted.length === 0) {
+    return null
+  }
+  const i = Math.min(
+    sorted.length - 1,
+    Math.ceil((p / 100) * sorted.length) - 1,
+  )
   return sorted[Math.max(0, i)]
 }
 
@@ -42,7 +51,9 @@ export function summarize(groups) {
     const event = key.split("#")[0]
     const first = Math.min(...times)
     const entry = byEvent.get(event) ?? { lags: [], spreads: [], receivers: [] }
-    for (const t of times) entry.lags.push(t - first)
+    for (const t of times) {
+      entry.lags.push(t - first)
+    }
     entry.spreads.push(Math.max(...times) - first)
     entry.receivers.push(times.length)
     byEvent.set(event, entry)
@@ -61,7 +72,9 @@ export function summarize(groups) {
       lag_p95: pct(lags, 95),
       lag_p99: pct(lags, 99),
       spread_max: spreads.at(-1),
-      spread_avg: Math.round(spreads.reduce((a, b) => a + b, 0) / spreads.length),
+      spread_avg: Math.round(
+        spreads.reduce((a, b) => Number(a) + Number(b), 0) / spreads.length,
+      ),
     })
   }
 
@@ -72,7 +85,9 @@ async function main() {
   const file = process.argv[2]
 
   if (!file) {
-    console.error("usage: node load/bcast-spread.mjs <k6 console-output file> [--json]")
+    console.error(
+      "usage: node load/bcast-spread.mjs <k6 console-output file> [--json]",
+    )
     process.exit(1)
   }
 
@@ -88,13 +103,19 @@ async function main() {
   if (process.argv.includes("--json")) {
     console.log(JSON.stringify(rows, null, 2))
   } else {
-    console.log("lag = thời gian nhận sau VU nhận sớm nhất (ms); spread = max lag của một lượt")
+    console.log(
+      "lag = thời gian nhận sau VU nhận sớm nhất (ms); spread = max lag của một lượt",
+    )
     console.table(rows)
   }
 
   if (other.length > 0) {
-    console.error(`\n${other.length} dòng khác trong log (lỗi của VU?), 5 dòng đầu:`)
-    for (const line of other.slice(0, 5)) console.error(`  ${line}`)
+    console.error(
+      `\n${other.length} dòng khác trong log (lỗi của VU?), 5 dòng đầu:`,
+    )
+    for (const line of other.slice(0, 5)) {
+      console.error(`  ${line}`)
+    }
   }
 }
 

@@ -2,6 +2,11 @@
 
 This folder covers the basic setup (config, quizzes, branding) as well as more advanced usage, like running behind a reverse proxy or building your own client.
 
+- **[Báo cáo tổng hợp dự án A–B–C–D (FINAL_REPORT.md)](FINAL_REPORT.md)**: báo cáo hoàn chỉnh phủ đủ 11 chương môn học, kiến trúc, minh chứng AWS Nitro/VPC CNI/FaaS/Kafka, số liệu Elasticity/Failover và chi phí thực Cost Explorer.
+- **[Kịch bản Demo bảo vệ đồ án (DEMO_SCRIPT.md)](DEMO_SCRIPT.md)**: trình tự demo trực tiếp 10–12 phút kèm lệnh kiểm tra nhanh và phương án dự phòng.
+- [Kế hoạch hoàn thành dự án A–B–C–D](project-execution-plan.md): trạng thái, thứ tự làm, tiêu chí nghiệm thu và checklist cho một người thực hiện cả bốn phần.
+- [Chi tiết nghiệm thu streaming B](role-b-execution-plan.md): hướng dẫn metric, ván thử, audit và theo dõi Kafka khi chạy tải.
+
 - [Configuration](configuration.md): environment variables and the `config` folder.
 - [Quiz](quiz.md): creating and structuring quizzes via `config/quizz/*.json`.
 - [Branding](branding.md): optional custom theming via `config/branding/`.

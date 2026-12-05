@@ -1,7 +1,6 @@
-/** Rules the import Lambda and the OpenTrivia converter both enforce.
- *  They match Razzia 4.0.2 (commit 8345663f7f): 2–4 answers, cooldown 3–15,
- *  and the course MVP: one correct choice, speed does not change the stored point.
- */
+// Rules the import Lambda and the OpenTrivia converter both enforce.
+// They match Razzia 4.0.2 (commit 8345663f7f): 2–4 answers, cooldown 3–15,
+// and the course MVP: one correct choice, speed does not change the stored point.
 
 export const LIMITS = {
   minAnswers: 2,
@@ -45,7 +44,10 @@ export function validateRazziaQuiz(doc) {
       errors.push(`${where}.type phải là "single" (MVP chỉ một đáp án đúng).`)
     }
 
-    if (typeof question.question !== "string" || question.question.trim() === "") {
+    if (
+      typeof question.question !== "string" ||
+      question.question.trim() === ""
+    ) {
       errors.push(`${where}.question rỗng.`)
     }
 
@@ -53,7 +55,9 @@ export function validateRazziaQuiz(doc) {
       !Array.isArray(question.answers) ||
       question.answers.length < LIMITS.minAnswers ||
       question.answers.length > LIMITS.maxAnswers ||
-      question.answers.some((answer) => typeof answer !== "string" || answer.trim() === "")
+      question.answers.some(
+        (answer) => typeof answer !== "string" || answer.trim() === "",
+      )
     ) {
       errors.push(
         `${where}.answers cần ${LIMITS.minAnswers}–${LIMITS.maxAnswers} chuỗi khác rỗng.`,

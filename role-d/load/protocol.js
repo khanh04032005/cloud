@@ -1,9 +1,8 @@
-/** Socket.IO v4 over Engine.IO v4, websocket only. No socket.io-client dependency.
- *  Razzia 4.0.2 connects at path /ws with auth { token }.
- *  Plain ESM so both Node and k6 can import it.
- */
+// Socket.IO v4 over Engine.IO v4, websocket only. No socket.io-client dependency.
+// Razzia 4.0.2 connects at path /ws with auth { token }.
+// Plain ESM so both Node and k6 can import it.
 
-// k6 has no global URL, so parse by hand: keep scheme + host[:port], drop path/query/hash.
+// Parse BASE_URL by hand because k6 has no global URL constructor.
 export function engineUrl(baseUrl) {
   const match = /^(https?):\/\/([^/?#]+)/i.exec(String(baseUrl).trim())
 
@@ -63,7 +62,7 @@ export function parseSocketPacket(packet) {
       rest = ""
     } else {
       namespace = rest.slice(0, comma)
-      rest = rest.slice(comma + 1)
+      rest = rest.slice(Number(comma) + 1)
     }
   }
 

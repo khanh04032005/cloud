@@ -73,6 +73,24 @@ export const assertLease = async (client: PoolClient, lease?: RoomLease) => {
   }
 }
 
+export const assertSharedLease = async (
+  client: PoolClient,
+  lease?: RoomLease,
+) => {
+  if (!lease?.active) {
+    throw new LeaseLost(lease?.gameId ?? "unknown")
+  }
+
+  const { rows } = await client.query(
+    "SELECT id FROM rooms WHERE id = $1 AND owner_token = $2 AND owner_epoch = $3 AND lease_until > clock_timestamp() FOR SHARE",
+    [lease.gameId, lease.token, lease.epoch],
+  )
+
+  if (!rows.length) {
+    throw new LeaseLost(lease.gameId)
+  }
+}
+
 export const withLease = <T>(
   storage: Cloud,
   target: { gameId: string; lease: RoomLease | undefined },
@@ -86,6 +104,23 @@ export const withLease = <T>(
     }
 
     await assertLease(client, lease)
+
+    return run(client)
+  })
+
+export const withSharedLease = <T>(
+  storage: Cloud,
+  target: { gameId: string; lease: RoomLease | undefined },
+  run: (_client: PoolClient) => Promise<T>,
+) =>
+  storage.transaction(async (client) => {
+    const { gameId, lease } = target
+
+    if (lease?.gameId !== gameId) {
+      throw new LeaseLost(gameId)
+    }
+
+    await assertSharedLease(client, lease)
 
     return run(client)
   })

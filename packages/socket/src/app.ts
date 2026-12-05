@@ -86,6 +86,84 @@ const authError = (code: string, message: string) => {
   return error
 }
 
+const LEADERBOARD_DEBOUNCE_MS = 1000
+const MAX_LIVE_LEADERBOARD_ENTRIES = 20
+
+const createLeaderboardNotifier = (
+  io: Server,
+  storage: NonNullable<typeof cloud>,
+) => {
+  const timers = new Map<string, NodeJS.Timeout>()
+  const pending = new Set<string>()
+  const inflight = new Set<string>()
+
+  const flush = (roomId: string) => {
+    if (inflight.has(roomId)) {
+      pending.add(roomId)
+
+      return
+    }
+
+    inflight.add(roomId)
+    void new CloudGame(storage, roomId)
+      .scores(0)
+      .then((scores) => {
+        const active = scores.filter((player) => player.active)
+        const leaderboard =
+          active.length > MAX_LIVE_LEADERBOARD_ENTRIES
+            ? active.slice(0, MAX_LIVE_LEADERBOARD_ENTRIES)
+            : active
+        io.local.to(roomId).emit(EVENTS.PLAYER.UPDATE_LEADERBOARD, {
+          leaderboard,
+        })
+      })
+      .catch((error: unknown) =>
+        console.error("Leaderboard read failed:", error),
+      )
+      .finally(() => {
+        inflight.delete(roomId)
+
+        if (pending.has(roomId) && !timers.has(roomId)) {
+          pending.delete(roomId)
+          flush(roomId)
+        }
+      })
+  }
+
+  return (message: string) => {
+    try {
+      const notification: unknown = JSON.parse(message)
+      const result = z.object({ room_id: z.uuid() }).safeParse(notification)
+
+      if (!result.success) {
+        return
+      }
+
+      const roomId = result.data.room_id
+
+      if (timers.has(roomId)) {
+        pending.add(roomId)
+
+        return
+      }
+
+      flush(roomId)
+      const timer = setTimeout(() => {
+        timers.delete(roomId)
+
+        if (pending.has(roomId)) {
+          pending.delete(roomId)
+          flush(roomId)
+        }
+      }, LEADERBOARD_DEBOUNCE_MS)
+      timer.unref()
+      timers.set(roomId, timer)
+    } catch (error) {
+      console.error("Invalid leaderboard notification:", error)
+    }
+  }
+}
+
 export const createSocketServer = (server: ServerType): Server => {
   const io: Server = new ServerIO(server, {
     path: "/ws",
@@ -99,32 +177,9 @@ export const createSocketServer = (server: ServerType): Server => {
       }),
     )
     installRoomRouting(io)
-    const storage = cloud
-    void storage.subscriber
-      .subscribe("razzia:leaderboard", (message) => {
-        try {
-          const notification: unknown = JSON.parse(message)
-          const result = z.object({ room_id: z.uuid() }).safeParse(notification)
-
-          if (!result.success) {
-            return
-          }
-
-          const roomId = result.data.room_id
-          void new CloudGame(storage, roomId)
-            .scores(0)
-            .then((scores) => {
-              io.local.to(roomId).emit(EVENTS.PLAYER.UPDATE_LEADERBOARD, {
-                leaderboard: scores.filter((player) => player.active),
-              })
-            })
-            .catch((error: unknown) =>
-              console.error("Leaderboard read failed:", error),
-            )
-        } catch (error) {
-          console.error("Invalid leaderboard notification:", error)
-        }
-      })
+    const notifyLeaderboard = createLeaderboardNotifier(io, cloud)
+    void cloud.subscriber
+      .subscribe("razzia:leaderboard", notifyLeaderboard)
       .catch((error: unknown) =>
         console.error("Leaderboard subscription failed:", error),
       )

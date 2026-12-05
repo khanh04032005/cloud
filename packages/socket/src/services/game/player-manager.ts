@@ -20,6 +20,8 @@ export class PlayerManager {
   private readonly getManagerId: () => string
   private readonly isStarted: () => boolean
   private players: Player[] = []
+  private countTimer: NodeJS.Timeout | null = null
+  private countPending = false
 
   constructor({
     io,
@@ -154,6 +156,39 @@ export class PlayerManager {
   }
 
   broadcastCount(): void {
+    if (this.players.length < 32) {
+      this.io
+        .to(this.gameId)
+        .emit(EVENTS.GAME.TOTAL_PLAYERS, this.joinedCount())
+
+      return
+    }
+
+    if (this.countTimer) {
+      this.countPending = true
+
+      return
+    }
+
     this.io.to(this.gameId).emit(EVENTS.GAME.TOTAL_PLAYERS, this.joinedCount())
+    this.countTimer = setTimeout(() => {
+      this.countTimer = null
+
+      if (this.countPending) {
+        this.countPending = false
+        this.io
+          .to(this.gameId)
+          .emit(EVENTS.GAME.TOTAL_PLAYERS, this.joinedCount())
+      }
+    }, 100)
+    this.countTimer.unref()
+  }
+
+  dispose(): void {
+    if (this.countTimer) {
+      clearTimeout(this.countTimer)
+      this.countTimer = null
+      this.countPending = false
+    }
   }
 }

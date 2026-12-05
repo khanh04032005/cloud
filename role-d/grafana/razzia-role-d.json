@@ -21,9 +21,7 @@
       "title": "Kafka consumer lag",
       "gridPos": { "h": 8, "w": 12, "x": 0, "y": 4 },
       "datasource": { "type": "prometheus", "uid": "prometheus" },
-      "targets": [
-        { "expr": "razzia_kafka_consumer_lag", "refId": "A" }
-      ]
+      "targets": [{ "expr": "razzia_kafka_consumer_lag", "refId": "A" }]
     },
     {
       "type": "timeseries",
@@ -31,9 +29,21 @@
       "gridPos": { "h": 8, "w": 12, "x": 12, "y": 4 },
       "datasource": { "type": "prometheus", "uid": "prometheus" },
       "targets": [
-        { "expr": "rate(razzia_score_events_total[1m])", "legendFormat": "score/s", "refId": "A" },
-        { "expr": "rate(razzia_score_duplicates_total[1m])", "legendFormat": "duplicate/s", "refId": "B" },
-        { "expr": "rate(razzia_outbox_published_total[1m])", "legendFormat": "outbox/s", "refId": "C" }
+        {
+          "expr": "rate(razzia_score_events_total[1m])",
+          "legendFormat": "score/s",
+          "refId": "A"
+        },
+        {
+          "expr": "rate(razzia_score_duplicates_total[1m])",
+          "legendFormat": "duplicate/s",
+          "refId": "B"
+        },
+        {
+          "expr": "rate(razzia_outbox_published_total[1m])",
+          "legendFormat": "outbox/s",
+          "refId": "C"
+        }
       ]
     },
     {
@@ -42,9 +52,21 @@
       "gridPos": { "h": 8, "w": 24, "x": 0, "y": 12 },
       "datasource": { "type": "prometheus", "uid": "prometheus" },
       "targets": [
-        { "expr": "rate(razzia_stats_events_total[1m])", "legendFormat": "stats/s", "refId": "A" },
-        { "expr": "rate(razzia_stats_db_prechecks_total[1m])", "legendFormat": "db precheck/s", "refId": "B" },
-        { "expr": "rate(razzia_stats_bloom_false_positive_total[1m])", "legendFormat": "bloom fp/s", "refId": "C" }
+        {
+          "expr": "rate(razzia_stats_events_total[1m])",
+          "legendFormat": "stats/s",
+          "refId": "A"
+        },
+        {
+          "expr": "rate(razzia_stats_db_prechecks_total[1m])",
+          "legendFormat": "db precheck/s",
+          "refId": "B"
+        },
+        {
+          "expr": "rate(razzia_stats_bloom_false_positive_total[1m])",
+          "legendFormat": "bloom fp/s",
+          "refId": "C"
+        }
       ]
     }
   ]

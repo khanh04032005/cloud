@@ -26,19 +26,19 @@ Lý do: lỗi khó nhất của dự án này nằm **ở chỗ nối giữa cá
 
 ### 1.2 Bốn tầng ưu tiên, không nhảy cóc
 
-| Tầng | Câu hỏi | Ví dụ việc |
-| --- | --- | --- |
-| 1. Chạy được | Có đi hết luồng không? | 1 replica, không HPA, instance nhỏ |
-| 2. Đúng | Điểm có khớp đáp án không? | Hợp đồng A↔B↔D, migration, score audit |
-| 3. Bền | Kill pod hay drain node có mất gì không? | Probe, PDB, topology spread, 2 node |
-| 4. Nhanh và rẻ | Bao nhiêu người, tốn bao nhiêu tiền? | HPA, Cluster Autoscaler, chọn instance, tắt môi trường |
+| Tầng           | Câu hỏi                                  | Ví dụ việc                                             |
+| -------------- | ---------------------------------------- | ------------------------------------------------------ |
+| 1. Chạy được   | Có đi hết luồng không?                   | 1 replica, không HPA, instance nhỏ                     |
+| 2. Đúng        | Điểm có khớp đáp án không?               | Hợp đồng A↔B↔D, migration, score audit                 |
+| 3. Bền         | Kill pod hay drain node có mất gì không? | Probe, PDB, topology spread, 2 node                    |
+| 4. Nhanh và rẻ | Bao nhiêu người, tốn bao nhiêu tiền?     | HPA, Cluster Autoscaler, chọn instance, tắt môi trường |
 
 Chỉ chuyển sang tầng sau khi tầng trước đã đạt **Xong khi**.
 
 ### 1.3 Ba nguyên tắc vận hành
 
 - **Bất biến (immutable):** không bao giờ `kubectl exec` vào pod để sửa. Muốn đổi gì thì sửa code, build image mới có tag là git SHA, rồi deploy lại. Như vậy mọi trạng thái đều tái tạo được.
-- **Khai báo (declarative):** Terraform và Helm mô tả *trạng thái mong muốn*, công cụ tự tính chênh lệch. Mọi thay đổi bằng tay trên AWS Console sẽ bị lần `apply` sau ghi đè. Console chỉ dùng để **xem**.
+- **Khai báo (declarative):** Terraform và Helm mô tả _trạng thái mong muốn_, công cụ tự tính chênh lệch. Mọi thay đổi bằng tay trên AWS Console sẽ bị lần `apply` sau ghi đè. Console chỉ dùng để **xem**.
 - **Một nguồn sự thật cho mỗi thứ:** schema DB thuộc migration của A, tài nguyên AWS thuộc Terraform của bạn, cấu hình app thuộc `values.yaml`. Không có bản sao thứ hai.
 
 ---
@@ -47,12 +47,12 @@ Chỉ chuyển sang tầng sau khi tầng trước đã đạt **Xong khi**.
 
 ### 2.1 Bản đồ nhánh
 
-| Nhánh | Người | Commit cuối | Nội dung | Trạng thái |
-| --- | --- | --- | --- | --- |
-| `main` | — | `8345663` (Razzia 4.0.2) | Code gốc | Baseline |
-| `feat/razzia-distributed-quiz-backend` | A | `4331c9b`, 10/11 | Tách web/socket, migration 001–004, Redis adapter, outbox, lease/fencing, `/health/*`, `/metrics`, 239 test | **Xong** phần A (tài liệu ghi nhầm tên nhánh là `feat/razzia-multi-replica-room-state`) |
-| `feature/role-b-streaming` | B | `82a3359`, 01/11 | `packages/streaming`: publisher, score-worker, stats-worker, Bloom, HLL, replay, cấu hình Kafka KRaft | **Xong code**, nhưng viết **trước** khi có schema của A, nên lệch hợp đồng |
-| `feature/role-d` | D | `e7a6a6a`, 13/11 | Thư mục `role-d-razzia/role-d/`: convert câu hỏi, 2 Lambda + Terraform S3, k6, host.mjs, Grafana, báo cáo | **Xong code chuẩn bị, chưa xong tích hợp và đo.** Upload qua web nên nằm lệch thư mục và schema tự đề xuất không khớp A |
+| Nhánh                                  | Người | Commit cuối              | Nội dung                                                                                                    | Trạng thái                                                                                                              |
+| -------------------------------------- | ----- | ------------------------ | ----------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------- |
+| `main`                                 | —     | `8345663` (Razzia 4.0.2) | Code gốc                                                                                                    | Baseline                                                                                                                |
+| `feat/razzia-distributed-quiz-backend` | A     | `4331c9b`, 10/11         | Tách web/socket, migration 001–004, Redis adapter, outbox, lease/fencing, `/health/*`, `/metrics`, 239 test | **Xong** phần A (tài liệu ghi nhầm tên nhánh là `feat/razzia-multi-replica-room-state`)                                 |
+| `feature/role-b-streaming`             | B     | `82a3359`, 01/11         | `packages/streaming`: publisher, score-worker, stats-worker, Bloom, HLL, replay, cấu hình Kafka KRaft       | **Xong code**, nhưng viết **trước** khi có schema của A, nên lệch hợp đồng                                              |
+| `feature/role-d`                       | D     | `e7a6a6a`, 13/11         | Thư mục `role-d-razzia/role-d/`: convert câu hỏi, 2 Lambda + Terraform S3, k6, host.mjs, Grafana, báo cáo   | **Xong code chuẩn bị, chưa xong tích hợp và đo.** Upload qua web nên nằm lệch thư mục và schema tự đề xuất không khớp A |
 
 **Trả lời câu "D xong chưa":** D làm đủ các hạng mục được giao, nhưng ở dạng "chuẩn bị sẵn". Ba việc còn thiếu: (1) chỉnh SQL của Lambda và audit theo schema thật của A, (2) đổi runtime Lambda, (3) toàn bộ số đo p50/p95, lag, chi phí. Việc (3) **phụ thuộc vào bạn**, nên C đang là nút cổ chai của D.
 
@@ -67,19 +67,19 @@ Chỉ chuyển sang tầng sau khi tầng trước đã đạt **Xong khi**.
 
 Đề xuất: **lấy schema của A làm chuẩn**. A có migration đầy đủ và 239 test, còn B và D viết khi chưa có schema của A và đều ghi rõ "A sẽ chốt".
 
-| # | Chỗ lệch | A (chuẩn) | B / D hiện tại | Ai sửa, sửa gì |
-| --- | --- | --- | --- | --- |
-| 1 | Bảng outbox | `outbox(event_id, round_id, player_id, created_at, published_at)`, payload lấy bằng JOIN `answers` | B đọc cột `payload jsonb`, `room_id` (`002_dev_outbox.sql`) | **B**: `outbox.mjs` dùng câu SELECT JOIN trong `docs/live-quiz-week-4.md`, tự dựng event từ các cột |
-| 2 | Bảng điểm | `results(room_id uuid, player_id uuid, points)` | B ghi `player_scores` | **B**: `score.mjs` ghi `results` |
-| 3 | Bảng chống trùng | `processed_answer_events` | B dùng `score_processed_events` | **B**: đổi tên. Gateway của A **chờ** event có trong `processed_answer_events` rồi mới qua câu, nên nếu không sửa thì **game treo ở màn kết quả** |
-| 4 | Redis channel | `razzia:leaderboard`, payload `{"room_id": "..."}` | B publish `razzia:leaderboard:<room_id>` kèm cả leaderboard | **B**: publish đúng channel và payload của A |
-| 5 | Trường `choice` | `choice` là integer hoặc null, thêm `answer_keys` dạng mảng | B bắt buộc `choice` là mảng (`contract.mjs`) | **B**: `parseAnswerEvent` chấp nhận `choice: int\|null` và `answer_keys: int[]` |
-| 6 | Bảng `questions` | A đã có `quizzes` + `questions(quiz_id, position, definition jsonb)` | D tạo **một bảng khác cùng tên** `questions(set_id, …)` | **D**: Lambda import ghi vào `quizzes`/`questions` của A để quiz nạp xong là chơi được ngay. Giữ `question_sets` làm nhật ký import (A có sẵn `data_imports`) |
-| 7 | Export và audit | điểm ở `results`, `answers` có sẵn `room_id` | D đọc `player_scores`, id dạng text | **D**: sửa `export-results/logic.mjs` và `011_score_audit.sql` |
-| 8 | Runtime Lambda | — | `nodejs20.x` (Node 20 đã hết hỗ trợ) | **D**: đổi sang `nodejs22.x` hoặc mới hơn |
-| 9 | Vị trí thư mục D | — | `role-d-razzia/role-d/` | **C** (khi merge): chuyển vào `role-d/` hoặc `packages/role-d/` |
-| 10 | Dockerfile | Builder chỉ copy `package.json` của common/web/socket/e2e | Thêm `packages/streaming` vào workspace | **C**: thêm `COPY packages/streaming/package.json` và target `worker` (§4) |
-| 11 | `pnpm-lock.yaml` | Git tự gộp được | Lockfile gộp tự động dễ hỏng | **C**: chạy `pnpm install` để tạo lại lockfile, rồi commit. (Ngày 14/11 đã thử: merge A+B+D không có conflict, và `docker build --target socket` chạy qua.) |
+| #   | Chỗ lệch         | A (chuẩn)                                                                                          | B / D hiện tại                                              | Ai sửa, sửa gì                                                                                                                                                |
+| --- | ---------------- | -------------------------------------------------------------------------------------------------- | ----------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 1   | Bảng outbox      | `outbox(event_id, round_id, player_id, created_at, published_at)`, payload lấy bằng JOIN `answers` | B đọc cột `payload jsonb`, `room_id` (`002_dev_outbox.sql`) | **B**: `outbox.mjs` dùng câu SELECT JOIN trong `docs/live-quiz-week-4.md`, tự dựng event từ các cột                                                           |
+| 2   | Bảng điểm        | `results(room_id uuid, player_id uuid, points)`                                                    | B ghi `player_scores`                                       | **B**: `score.mjs` ghi `results`                                                                                                                              |
+| 3   | Bảng chống trùng | `processed_answer_events`                                                                          | B dùng `score_processed_events`                             | **B**: đổi tên. Gateway của A **chờ** event có trong `processed_answer_events` rồi mới qua câu, nên nếu không sửa thì **game treo ở màn kết quả**             |
+| 4   | Redis channel    | `razzia:leaderboard`, payload `{"room_id": "..."}`                                                 | B publish `razzia:leaderboard:<room_id>` kèm cả leaderboard | **B**: publish đúng channel và payload của A                                                                                                                  |
+| 5   | Trường `choice`  | `choice` là integer hoặc null, thêm `answer_keys` dạng mảng                                        | B bắt buộc `choice` là mảng (`contract.mjs`)                | **B**: `parseAnswerEvent` chấp nhận `choice: int\|null` và `answer_keys: int[]`                                                                               |
+| 6   | Bảng `questions` | A đã có `quizzes` + `questions(quiz_id, position, definition jsonb)`                               | D tạo **một bảng khác cùng tên** `questions(set_id, …)`     | **D**: Lambda import ghi vào `quizzes`/`questions` của A để quiz nạp xong là chơi được ngay. Giữ `question_sets` làm nhật ký import (A có sẵn `data_imports`) |
+| 7   | Export và audit  | điểm ở `results`, `answers` có sẵn `room_id`                                                       | D đọc `player_scores`, id dạng text                         | **D**: sửa `export-results/logic.mjs` và `011_score_audit.sql`                                                                                                |
+| 8   | Runtime Lambda   | —                                                                                                  | `nodejs20.x` (Node 20 đã hết hỗ trợ)                        | **D**: đổi sang `nodejs22.x` hoặc mới hơn                                                                                                                     |
+| 9   | Vị trí thư mục D | —                                                                                                  | `role-d-razzia/role-d/`                                     | **C** (khi merge): chuyển vào `role-d/` hoặc `packages/role-d/`                                                                                               |
+| 10  | Dockerfile       | Builder chỉ copy `package.json` của common/web/socket/e2e                                          | Thêm `packages/streaming` vào workspace                     | **C**: thêm `COPY packages/streaming/package.json` và target `worker` (§4)                                                                                    |
+| 11  | `pnpm-lock.yaml` | Git tự gộp được                                                                                    | Lockfile gộp tự động dễ hỏng                                | **C**: chạy `pnpm install` để tạo lại lockfile, rồi commit. (Ngày 14/11 đã thử: merge A+B+D không có conflict, và `docker build --target socket` chạy qua.)   |
 
 > **Cách làm việc với team:** bạn là người tích hợp, không phải người viết lại code của người khác. Gửi bảng trên vào nhóm chat và tag từng người. Nếu gấp, bạn tự sửa phần "glue" trong một PR riêng rồi nhờ chính chủ review. Hợp đồng bị lệch là lỗi quy trình chung, không phải lỗi của riêng ai.
 
@@ -126,26 +126,31 @@ x-app-env: &app-env
 services:
   postgres:
     image: postgres:16-alpine
-    environment: { POSTGRES_DB: razzia, POSTGRES_USER: razzia, POSTGRES_PASSWORD: razzia }
+    environment:
+      { POSTGRES_DB: razzia, POSTGRES_USER: razzia, POSTGRES_PASSWORD: razzia }
     healthcheck: { test: ["CMD", "pg_isready", "-U", "razzia"], interval: 2s }
   redis:
     image: redis:7-alpine
   kafka:
-    image: apache/kafka:3.9.1          # một node KRaft, giống EC2
-  migrate:                              # job chạy migration một lần, giống Helm hook (§6.4)
+    image: apache/kafka:3.9.1 # một node KRaft, giống EC2
+  migrate: # job chạy migration một lần, giống Helm hook (§6.4)
     image: postgres:16-alpine
     depends_on: { postgres: { condition: service_healthy } }
-    volumes: ["./packages/socket/migrations:/m:ro", "./deploy/migrate.sh:/migrate.sh:ro"]
+    volumes:
+      [
+        "./packages/socket/migrations:/m:ro",
+        "./deploy/migrate.sh:/migrate.sh:ro",
+      ]
     environment: { DATABASE_URL: postgres://razzia:razzia@postgres:5432/razzia }
     command: ["sh", "/migrate.sh", "/m"]
   socket-1: &socket
     build: { context: ., target: socket }
     environment: *app-env
     depends_on: { migrate: { condition: service_completed_successfully } }
-  socket-2: *socket                     # 2 replica để thử Redis adapter + lease
+  socket-2: *socket # 2 replica để thử Redis adapter + lease
   web:
     build: { context: ., target: web }
-  proxy:                                # đóng vai ALB: / → web, /api và /ws → socket
+  proxy: # đóng vai ALB: / → web, /api và /ws → socket
     image: nginx:alpine
     ports: ["8080:80"]
     volumes: ["./deploy/local-alb.conf:/etc/nginx/conf.d/default.conf:ro"]
@@ -184,7 +189,7 @@ Sau khi game chạy, tạo topic một lần: `docker compose -f compose.full.ym
 
 - **Container không phải VM.** Container là một process Linux bình thường, bị cô lập bằng **namespaces** (thấy filesystem, mạng, PID riêng) và bị giới hạn tài nguyên bằng **cgroups** (CPU, RAM). Không có kernel riêng, nên khởi động trong vài trăm ms. `requests/limits` của Kubernetes cuối cùng được ghi thành cgroup.
 - **Multi-stage build:** stage `builder` có pnpm, TypeScript, devDependencies; stage chạy chỉ copy kết quả build sang. Image nhỏ hơn, ít lỗ hổng hơn, kéo về node nhanh hơn, nên scale out cũng nhanh hơn.
-- **Layer cache:** copy `package.json` + lockfile và `pnpm install` *trước*, copy source *sau*. Sửa code không làm cài lại dependency.
+- **Layer cache:** copy `package.json` + lockfile và `pnpm install` _trước_, copy source _sau_. Sửa code không làm cài lại dependency.
 - **Stateless:** container có thể bị giết bất cứ lúc nào, nên không giữ gì quan trọng trên đĩa hay RAM. A đã đưa state vào RDS và Redis, đây là điều kiện để chạy nhiều replica.
 
 ### Làm ngay
@@ -380,19 +385,19 @@ kubectl get nodes               # thấy 2 node, mỗi AZ 1 node
 
 ### 6.1 Bản chất: các khái niệm cần thuộc
 
-| Khái niệm | Ẩn dụ | Trong dự án |
-| --- | --- | --- |
-| **Pod** | 1 "máy" chạy container, có IP riêng | 1 process socket |
-| **Deployment** | Người quản lý: "luôn giữ đủ N pod giống nhau", rolling update | web, socket, publisher, score, stats |
-| **Service** | Tên DNS và IP ổn định trỏ tới nhóm pod (theo label) | `socket:3001`, `web:3000` |
-| **Ingress** + AWS Load Balancer Controller | Controller đọc Ingress rồi **tạo ALB thật** trên AWS | `/` → web, `/api` và `/ws` → socket |
-| **readinessProbe** | "Đã sẵn sàng nhận khách chưa?" Fail thì bị **rút khỏi** load balancer, không bị giết | `/health/ready` (A kiểm tra PG + Redis) |
-| **livenessProbe** | "Còn sống không?" Fail thì **bị restart** | `/health/live`. Tuyệt đối không trỏ liveness vào ready: Redis chập chờn sẽ khiến mọi pod bị restart dây chuyền |
-| **requests/limits** | requests để scheduler xếp chỗ, limits là trần cgroup | CPU vượt limit thì bị throttle, RAM vượt limit thì bị OOMKilled |
-| **HPA** | Tự tăng hoặc giảm số pod theo metric | socket theo CPU |
-| **PDB** | "Lúc drain node, luôn giữ tối thiểu N pod" | socket `minAvailable: 1` |
-| **topologySpreadConstraints** | Trải pod đều theo AZ hoặc node | Chết 1 AZ không chết cả hệ thống |
-| **IRSA** | Pod nhận IAM role qua ServiceAccount, không cần access key | ALB controller, Cluster Autoscaler |
+| Khái niệm                                  | Ẩn dụ                                                                                | Trong dự án                                                                                                    |
+| ------------------------------------------ | ------------------------------------------------------------------------------------ | -------------------------------------------------------------------------------------------------------------- |
+| **Pod**                                    | 1 "máy" chạy container, có IP riêng                                                  | 1 process socket                                                                                               |
+| **Deployment**                             | Người quản lý: "luôn giữ đủ N pod giống nhau", rolling update                        | web, socket, publisher, score, stats                                                                           |
+| **Service**                                | Tên DNS và IP ổn định trỏ tới nhóm pod (theo label)                                  | `socket:3001`, `web:3000`                                                                                      |
+| **Ingress** + AWS Load Balancer Controller | Controller đọc Ingress rồi **tạo ALB thật** trên AWS                                 | `/` → web, `/api` và `/ws` → socket                                                                            |
+| **readinessProbe**                         | "Đã sẵn sàng nhận khách chưa?" Fail thì bị **rút khỏi** load balancer, không bị giết | `/health/ready` (A kiểm tra PG + Redis)                                                                        |
+| **livenessProbe**                          | "Còn sống không?" Fail thì **bị restart**                                            | `/health/live`. Tuyệt đối không trỏ liveness vào ready: Redis chập chờn sẽ khiến mọi pod bị restart dây chuyền |
+| **requests/limits**                        | requests để scheduler xếp chỗ, limits là trần cgroup                                 | CPU vượt limit thì bị throttle, RAM vượt limit thì bị OOMKilled                                                |
+| **HPA**                                    | Tự tăng hoặc giảm số pod theo metric                                                 | socket theo CPU                                                                                                |
+| **PDB**                                    | "Lúc drain node, luôn giữ tối thiểu N pod"                                           | socket `minAvailable: 1`                                                                                       |
+| **topologySpreadConstraints**              | Trải pod đều theo AZ hoặc node                                                       | Chết 1 AZ không chết cả hệ thống                                                                               |
+| **IRSA**                                   | Pod nhận IAM role qua ServiceAccount, không cần access key                           | ALB controller, Cluster Autoscaler                                                                             |
 
 **AWS VPC CNI** (phục vụ báo cáo của bạn): mỗi pod nhận **một IP thật trong VPC** (lấy từ ENI phụ của node). Vì vậy ALB dùng `target-type: ip` đi **thẳng tới pod**, bỏ qua kube-proxy và NodePort. Mặt trái: số pod trên mỗi node bị giới hạn bởi số ENI × số IP mỗi ENI của loại instance (t3.medium tối đa 17 pod), và subnet phải đủ rộng.
 
@@ -433,8 +438,8 @@ deploy/helm/razzia/
 ```yaml
 image:
   registry: <account>.dkr.ecr.ap-southeast-1.amazonaws.com/razzia
-  tag: "<git-sha>"                 # CI truyền vào bằng --set image.tag=...
-secretName: razzia-env             # chứa DATABASE_URL, REDIS_URL, JWT_SECRET, MANAGER_PASSWORD, KAFKA_BROKERS
+  tag: "<git-sha>" # CI truyền vào bằng --set image.tag=...
+secretName: razzia-env # chứa DATABASE_URL, REDIS_URL, JWT_SECRET, MANAGER_PASSWORD, KAFKA_BROKERS
 
 apps:
   web:
@@ -442,19 +447,39 @@ apps:
     port: 3000
     replicas: 2
     probe: { live: /, ready: / }
-    resources: { requests: { cpu: 50m, memory: 64Mi }, limits: { memory: 128Mi } }
+    resources:
+      { requests: { cpu: 50m, memory: 64Mi }, limits: { memory: 128Mi } }
   socket:
     image: socket
     port: 3001
     replicas: 2
     probe: { live: /health/live, ready: /health/ready }
     metricsPath: /metrics
-    resources: { requests: { cpu: 250m, memory: 256Mi }, limits: { memory: 512Mi } }
+    resources:
+      { requests: { cpu: 250m, memory: 256Mi }, limits: { memory: 512Mi } }
     hpa: { min: 2, max: 6, cpu: 60 }
     pdb: { minAvailable: 1 }
-  publisher: { image: worker, command: ["node", "src/publisher.mjs"],    metricsPort: 9101, replicas: 1 }
-  score:     { image: worker, command: ["node", "src/score-worker.mjs"], metricsPort: 9102, replicas: 1 }
-  stats:     { image: worker, command: ["node", "src/stats-worker.mjs"], metricsPort: 9103, replicas: 1 }
+  publisher:
+    {
+      image: worker,
+      command: ["node", "src/publisher.mjs"],
+      metricsPort: 9101,
+      replicas: 1,
+    }
+  score:
+    {
+      image: worker,
+      command: ["node", "src/score-worker.mjs"],
+      metricsPort: 9102,
+      replicas: 1,
+    }
+  stats:
+    {
+      image: worker,
+      command: ["node", "src/stats-worker.mjs"],
+      metricsPort: 9103,
+      replicas: 1,
+    }
 ```
 
 `templates/deployments.yaml`: một template sinh ra tất cả Deployment.
@@ -516,10 +541,22 @@ spec:
   ingressClassName: alb
   rules:
     - http:
-        paths:   # path cụ thể đặt trước
-          - { path: /api, pathType: Prefix, backend: { service: { name: socket, port: { number: 3001 } } } }
-          - { path: /ws,  pathType: Prefix, backend: { service: { name: socket, port: { number: 3001 } } } }
-          - { path: /,    pathType: Prefix, backend: { service: { name: web,    port: { number: 3000 } } } }
+        paths: # path cụ thể đặt trước
+          - {
+              path: /api,
+              pathType: Prefix,
+              backend: { service: { name: socket, port: { number: 3001 } } },
+            }
+          - {
+              path: /ws,
+              pathType: Prefix,
+              backend: { service: { name: socket, port: { number: 3001 } } },
+            }
+          - {
+              path: /,
+              pathType: Prefix,
+              backend: { service: { name: web, port: { number: 3000 } } },
+            }
 ```
 
 Trên Service `socket`, thêm annotation `alb.ingress.kubernetes.io/healthcheck-path: /health/ready` để target group của socket dùng health check của A (mặc định ALB gọi `/`).
@@ -569,7 +606,7 @@ kubectl get ingress razzia          # cột ADDRESS = DNS của ALB (chờ 2–3
 
 **Xong khi:** mở DNS của ALB và chơi hết một ván với 2 thiết bị; `kubectl delete pod <socket-coordinator>` giữa câu mà ván vẫn tiếp tục.
 
-> **Đường tắt cho mốc baseline tuần 2 (D đang cần gấp):** deploy *image gốc* của `main` (target `runner`, 1 replica, không DB) bằng chart này với `apps` chỉ có 1 mục. D có ngay URL để đo baseline trong lúc bạn làm tiếp phần còn lại.
+> **Đường tắt cho mốc baseline tuần 2 (D đang cần gấp):** deploy _image gốc_ của `main` (target `runner`, 1 replica, không DB) bằng chart này với `apps` chỉ có 1 mục. D có ngay URL để đo baseline trong lúc bạn làm tiếp phần còn lại.
 
 ---
 
@@ -590,7 +627,11 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - uses: aws-actions/configure-aws-credentials@v4
-        with: { role-to-assume: "${{ vars.AWS_ROLE_ARN }}", aws-region: ap-southeast-1 }
+        with:
+          {
+            role-to-assume: "${{ vars.AWS_ROLE_ARN }}",
+            aws-region: ap-southeast-1,
+          }
       - id: ecr
         uses: aws-actions/amazon-ecr-login@v2
       - uses: docker/setup-buildx-action@v3
@@ -666,16 +707,16 @@ Chi phí tham khảo (ap-southeast-1, kiểm lại bằng Pricing Calculator): E
 
 ## 9. Lịch dồn lại cho C (từ 14/11)
 
-| Ngày | Việc | Mở khóa cho ai |
-| --- | --- | --- |
-| T7–CN 14–15/11 | §2: nhánh tích hợp, gửi bảng xung đột cho B và D. §4: Dockerfile có target worker. Bắt đầu §3 Compose | B, D sửa hợp đồng |
-| T2–T3 16–17/11 | §5: bootstrap state + VPC + EKS + ECR. §7: CI push image | — |
-| T4 18/11 | Deploy **baseline** (image gốc, 1 replica) qua ALB | **D đo baseline** |
-| T5–T6 19–20/11 | RDS, Redis, EC2 Kafka; migration Job; chart đầy đủ 5 app | B cấu hình broker trên EC2 |
-| T7–CN 21–22/11 | Cả hệ thống end-to-end trên EKS, kill pod thử | **Mốc tuần 4** |
-| Tuần 5 | HPA, CA, kube-prometheus-stack, Container Insights | D chạy thử 1.000 người |
-| Tuần 6 | up/down script, tối ưu chi phí, chọn instance | D so sánh fixed và autoscale |
-| Tuần 7–8 | Drain node, quay video demo dự phòng, viết báo cáo | Cả nhóm |
+| Ngày           | Việc                                                                                                  | Mở khóa cho ai               |
+| -------------- | ----------------------------------------------------------------------------------------------------- | ---------------------------- |
+| T7–CN 14–15/11 | §2: nhánh tích hợp, gửi bảng xung đột cho B và D. §4: Dockerfile có target worker. Bắt đầu §3 Compose | B, D sửa hợp đồng            |
+| T2–T3 16–17/11 | §5: bootstrap state + VPC + EKS + ECR. §7: CI push image                                              | —                            |
+| T4 18/11       | Deploy **baseline** (image gốc, 1 replica) qua ALB                                                    | **D đo baseline**            |
+| T5–T6 19–20/11 | RDS, Redis, EC2 Kafka; migration Job; chart đầy đủ 5 app                                              | B cấu hình broker trên EC2   |
+| T7–CN 21–22/11 | Cả hệ thống end-to-end trên EKS, kill pod thử                                                         | **Mốc tuần 4**               |
+| Tuần 5         | HPA, CA, kube-prometheus-stack, Container Insights                                                    | D chạy thử 1.000 người       |
+| Tuần 6         | up/down script, tối ưu chi phí, chọn instance                                                         | D so sánh fixed và autoscale |
+| Tuần 7–8       | Drain node, quay video demo dự phòng, viết báo cáo                                                    | Cả nhóm                      |
 
 ---
 
@@ -683,18 +724,18 @@ Chi phí tham khảo (ap-southeast-1, kiểm lại bằng Pricing Calculator): E
 
 Luôn đi theo thứ tự: **`kubectl get` → `describe` → `logs` → `events`**.
 
-| Triệu chứng | Nguyên nhân thường gặp | Cách xem |
-| --- | --- | --- |
-| `ImagePullBackOff` | Sai tên hoặc tag image, node không có quyền đọc ECR | `kubectl describe pod`, phần Events |
-| `CrashLoopBackOff` | App crash lúc khởi động, thường do thiếu env (env.ts của A **throw** khi thiếu biến) | `kubectl logs <pod> --previous` |
-| Pod `Running` nhưng `0/1 Ready` | `/health/ready` fail vì không tới được RDS hoặc Redis (SG, sai URL, thiếu `sslmode`) | `kubectl exec` không được thì dùng `kubectl run` một pod tạm để `nc -zv host port` |
-| `Pending` | Thiếu CPU hoặc RAM theo requests, hoặc hết IP trên node (VPC CNI) | `kubectl describe pod`, tìm dòng "Insufficient" |
-| Ingress không có ADDRESS | Controller lỗi IAM, hoặc subnet thiếu tag `kubernetes.io/role/elb` | `kubectl logs -n kube-system deploy/aws-load-balancer-controller` |
-| ALB 502/503 | Target unhealthy vì health check sai path | EC2 Console → Target Groups → Health |
-| WebSocket rớt sau 60 giây | Chưa nâng `idle_timeout` | Annotation `load-balancer-attributes` |
-| Worker không nhận event | Sai `KAFKA_BROKERS`, SG 9092, hoặc `advertised.listeners` của broker không phải private IP | Log của worker, `nc -zv <ip> 9092` từ pod tạm |
-| Game treo ở màn kết quả | Score worker không ghi `processed_answer_events` (xung đột #3) | `SELECT count(*) FROM outbox o LEFT JOIN processed_answer_events p USING(event_id) WHERE p.event_id IS NULL` |
-| `terraform destroy` kẹt ở VPC | ALB hoặc ENI do controller tạo còn sót | Chạy `helm uninstall` trước (§8.3) |
+| Triệu chứng                     | Nguyên nhân thường gặp                                                                     | Cách xem                                                                                                     |
+| ------------------------------- | ------------------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------ |
+| `ImagePullBackOff`              | Sai tên hoặc tag image, node không có quyền đọc ECR                                        | `kubectl describe pod`, phần Events                                                                          |
+| `CrashLoopBackOff`              | App crash lúc khởi động, thường do thiếu env (env.ts của A **throw** khi thiếu biến)       | `kubectl logs <pod> --previous`                                                                              |
+| Pod `Running` nhưng `0/1 Ready` | `/health/ready` fail vì không tới được RDS hoặc Redis (SG, sai URL, thiếu `sslmode`)       | `kubectl exec` không được thì dùng `kubectl run` một pod tạm để `nc -zv host port`                           |
+| `Pending`                       | Thiếu CPU hoặc RAM theo requests, hoặc hết IP trên node (VPC CNI)                          | `kubectl describe pod`, tìm dòng "Insufficient"                                                              |
+| Ingress không có ADDRESS        | Controller lỗi IAM, hoặc subnet thiếu tag `kubernetes.io/role/elb`                         | `kubectl logs -n kube-system deploy/aws-load-balancer-controller`                                            |
+| ALB 502/503                     | Target unhealthy vì health check sai path                                                  | EC2 Console → Target Groups → Health                                                                         |
+| WebSocket rớt sau 60 giây       | Chưa nâng `idle_timeout`                                                                   | Annotation `load-balancer-attributes`                                                                        |
+| Worker không nhận event         | Sai `KAFKA_BROKERS`, SG 9092, hoặc `advertised.listeners` của broker không phải private IP | Log của worker, `nc -zv <ip> 9092` từ pod tạm                                                                |
+| Game treo ở màn kết quả         | Score worker không ghi `processed_answer_events` (xung đột #3)                             | `SELECT count(*) FROM outbox o LEFT JOIN processed_answer_events p USING(event_id) WHERE p.event_id IS NULL` |
+| `terraform destroy` kẹt ở VPC   | ALB hoặc ENI do controller tạo còn sót                                                     | Chạy `helm uninstall` trước (§8.3)                                                                           |
 
 ---
 

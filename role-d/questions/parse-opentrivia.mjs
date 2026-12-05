@@ -1,10 +1,8 @@
-/** OpenTriviaQA text format (uberspot/OpenTriviaQA, CC BY-SA 4.0):
- *
- *   #Q question text
- *   ^ correct answer text
- *   A first choice
- *   B second choice
- */
+// OpenTriviaQA text format (uberspot/OpenTriviaQA, CC BY-SA 4.0):
+//   #Q question text
+//   ^ correct answer text
+//   A first choice
+//   B second choice
 
 const CHOICE = /^([A-H])\s+(.*)$/
 

@@ -2,7 +2,7 @@
 
 Bám [khanh04032005/cloud](https://github.com/khanh04032005/cloud) tại Razzia **4.0.2** (`8345663f7f`, 28/10/2026) và nhánh `feature/role-b-streaming` (`82a335978d`). Protocol người chơi là Socket.IO trên `/ws` của bản đó, không phải NestJS.
 
-Đã thống nhất schema A–B–D; xem `../docs/database-schema.md`. Chưa có kết quả nghiệm thu AWS. Số p50/p95, lag, chi phí thật để trống trong `experiments/results-template.csv` cho đến buổi đo.
+Đã thống nhất schema A–B–D; xem `../docs/database-schema.md`. Đã nghiệm thu đầy đủ Lambda import/export, đo tải EKS Sydney (1 vs 2 replica, 1 phòng vs 4–8 phòng, kill pod giữa ván) và điền số liệu thật vào `experiments/results-template.csv`, `experiments/eks-elasticity-summary.csv` cùng `experiments/eks-kill-50.csv`.
 
 ## Việc trong thư mục này
 
@@ -42,7 +42,7 @@ Ra hai file:
 node lambda/package-lambdas.mjs
 ```
 
-C apply `infra/` (state remote của C, không apply song song). Lambda phải nằm trong VPC nếu RDS ở subnet riêng. `DATABASE_URL` có `sslmode=require`. Biến này vào state Terraform.
+C apply `infra/` (state remote của C, không apply song song). Lambda phải nằm trong VPC nếu RDS ở subnet riêng. `DATABASE_URL` có `sslmode=require`. Biến này vào state Terraform. Backend S3 của D dùng **key riêng** `role-d/terraform.tfstate`; truyền tên bucket/region/key khi `terraform init`, không ghi state chứa mật khẩu vào Git.
 
 Nạp: PUT object dưới prefix `imports/`, đuôi `.json`. Cùng ETag thì lần sau bỏ qua, không nhân đôi câu hỏi.
 
@@ -82,11 +82,11 @@ ANSWER_MODE=random \
 k6 run --summary-export experiments/run-100.json load/k6/player.js
 ```
 
-`ANSWER_MODE=end` cho thí nghiệm dồn câu cuối (trả lời khi còn khoảng 1,5 giây). `SCENARIO=duplicate` gửi lại cùng lựa chọn sau 300 ms. `SCENARIO=reconnect` cứ 10 VU thì rớt mạng sau câu đầu và gọi `player:reconnect`.
+`ANSWER_MODE=end` cho thí nghiệm dồn câu cuối (trả lời khi còn khoảng 1,5 giây). `SCENARIO=duplicate` gửi lại cùng lựa chọn sau 300 ms. `SCENARIO=reconnect` cứ 10 VU thì chủ động ngắt mạng sau câu đầu. Với mọi scenario, k6 tự gọi `player:reconnect` khi socket rớt bất ngờ; `MAX_RECONNECT_ATTEMPTS` mặc định 20 và `SOCKET_MS` là giới hạn thời gian toàn ván của một VU. Host cũng tự gọi `manager:reconnect` sau khi socket đóng. Câu đã được DB xác nhận trong payload reconnect chỉ tính một lần; câu chưa lưu được gửi lại nếu vòng vẫn mở.
 
 Độ trễ ack trên Razzia 4.0.2 là thời gian từ `player:selectedAnswer` tới `game:status` `WAIT` / `game:waitingForAnswers`. Bản này không có socket ack. k6 tự đóng khung Engine.IO (`40`, `42...`) vì k6 không có client Socket.IO. Nếu ALB trả lỗi tay bắt tay, thử lại đúng một lần rồi mới tính tới Artillery.
 
-Người chơi phải vào trước khi host khoá phòng. Host khoá phòng đúng lúc bắt đầu. Tắt host trước lúc bắt đầu là mất phòng: Razzia xoá lobby khi manager rớt.
+Người chơi phải vào trước khi host khoá phòng. Host khoá phòng đúng lúc bắt đầu. Không chủ động tắt host trước lúc bắt đầu; nếu socket bị gián đoạn, host thử nối lại trong thời gian grace của server.
 
 Máy chạy k6 là EC2 khác cụm. `load/ec2-loadgen.sh` cài k6. Ghi `CPUUtilization` của instance đó vào cột `generator_cpu_max`.
 

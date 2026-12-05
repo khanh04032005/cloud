@@ -1,0 +1,66 @@
+name: Build and Push to ECR
+
+on:
+  workflow_dispatch:
+    inputs:
+      aws_region:
+        description: "AWS region hosting the ECR repositories"
+        required: false
+        default: "ap-southeast-2"
+      aws_role_arn:
+        description: "IAM OIDC Role ARN to assume (overrides vars.AWS_OIDC_ROLE_ARN)"
+        required: false
+        default: "arn:aws:iam::251783110206:role/razzia-github-ecr-push"
+      deploy_tag:
+        description: "Optional immutable tag override (defaults to git SHA)"
+        required: false
+        default: ""
+
+permissions:
+  contents: read
+  id-token: write
+
+jobs:
+  push-ecr:
+    name: Build & Push (${{ matrix.target }})
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        target: [web, socket, worker, migrate]
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Configure AWS credentials via OIDC
+        uses: aws-actions/configure-aws-credentials@v4
+        with:
+          role-to-assume: ${{ vars.AWS_OIDC_ROLE_ARN || inputs.aws_role_arn }}
+          aws-region: ${{ inputs.aws_region || 'ap-southeast-2' }}
+
+      - name: Login to Amazon ECR
+        id: login-ecr
+        uses: aws-actions/amazon-ecr-login@v2
+
+      - name: Set up Docker Buildx
+        uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
+
+      - name: Resolve immutable image tag
+        id: meta
+        run: |
+          TAG="${{ inputs.deploy_tag }}"
+          if [[ -z "$TAG" ]]; then
+            TAG="${GITHUB_SHA}"
+          fi
+          echo "tag=$TAG" >> "$GITHUB_OUTPUT"
+
+      - name: Build and push razzia/${{ matrix.target }}
+        uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
+        with:
+          context: .
+          target: ${{ matrix.target }}
+          platforms: linux/amd64
+          push: true
+          tags: ${{ steps.login-ecr.outputs.registry }}/razzia/${{ matrix.target }}:${{ steps.meta.outputs.tag }}
+          cache-from: type=gha,scope=${{ matrix.target }}
+          cache-to: type=gha,mode=max,scope=${{ matrix.target }}

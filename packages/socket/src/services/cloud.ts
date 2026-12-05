@@ -12,6 +12,7 @@ import {
   releaseLease,
   roomKey,
   withLease,
+  withSharedLease,
   type RoomLease,
 } from "@razzia/socket/services/leases"
 import { metrics } from "@razzia/socket/services/metrics"
@@ -35,7 +36,8 @@ export class Cloud {
   constructor(database: string, redis: string) {
     this.pool = new Pool({
       connectionString: database,
-      connectionTimeoutMillis: 3000,
+      connectionTimeoutMillis: 5000,
+      max: Number(process.env.PG_POOL_MAX ?? 12),
     })
     this.redis = createClient({ url: redis, disableOfflineQueue: true })
     this.subscriber = this.redis.duplicate()
@@ -196,7 +198,7 @@ export class Cloud {
   }
 
   async savePlayer(gameId: string, player: Player, lease?: RoomLease) {
-    await withLease(this, { gameId, lease }, (client) =>
+    await withSharedLease(this, { gameId, lease }, (client) =>
       client.query(
         `INSERT INTO players (room_id, id, username, socket_id, connected) VALUES ($1, $2, $3, $4, true)
        ON CONFLICT (room_id, id) DO UPDATE SET username = EXCLUDED.username, socket_id = EXCLUDED.socket_id, connected = true, active = true`,

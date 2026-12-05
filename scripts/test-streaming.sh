@@ -14,11 +14,13 @@ cleanup() {
   exit "$code"
 }
 trap cleanup EXIT
-"${compose[@]}" up -d --build --wait --wait-timeout 180
+# Build one service per image tag; socket replicas and workers share their images.
+"${compose[@]}" build socket-1 publisher migrate web
+"${compose[@]}" up -d --no-build --wait --wait-timeout 180
 export INTEGRATION_BASE_URL="http://localhost:$APP_PORT"
 export INTEGRATION_SOCKET_A="http://localhost:${INTEGRATION_SOCKET_A_PORT:-13001}"
 export INTEGRATION_SOCKET_B="http://localhost:${INTEGRATION_SOCKET_B_PORT:-13002}"
 export INTEGRATION_DATABASE_URL="postgres://razzia:razzia@localhost:$PG_PORT/razzia"
 export INTEGRATION_KAFKA_BROKERS="localhost:${INTEGRATION_KAFKA_PORT:-29092}"
 export INTEGRATION_MANAGER_PASSWORD=${MANAGER_PASSWORD:-admin}
-pnpm --filter @razzia/streaming test:integration
+node --test packages/streaming/scripts/integration.test.mjs packages/streaming/scripts/database-invariants.test.mjs

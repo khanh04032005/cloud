@@ -163,8 +163,7 @@ try {
     "Running backend invariants with real PostgreSQL, Redis and two gateways",
   )
   const args = [
-    "exec",
-    "vitest",
+    resolve(root, "node_modules/vitest/vitest.mjs"),
     "run",
     "--project",
     "socket",
@@ -177,7 +176,11 @@ try {
     "packages/socket/src/test/room-policy.test.ts",
     ...process.argv.slice(2).filter((arg) => arg !== "--"),
   ]
-  const tests = spawn("pnpm", args, { cwd: root, env, stdio: "inherit" })
+  const tests = spawn(process.execPath, args, {
+    cwd: root,
+    env,
+    stdio: "inherit",
+  })
   const code = await new Promise((done, reject) => {
     tests.once("error", reject)
     tests.once("exit", done)

@@ -48,6 +48,19 @@ type SendFn = <T extends Status>(
   _status: T,
   _data: StatusDataMap[T],
 ) => void | Promise<void>
+type EmitStatusFn = <T extends Status>(
+  _target: string,
+  _status: T,
+  _data: StatusDataMap[T],
+) => void
+type SendPlayersFn = <T extends Status>(
+  _entries: Array<{
+    id: string
+    clientId: string
+    status: T
+    data: StatusDataMap[T]
+  }>,
+) => Promise<void>
 
 export interface RoundManagerOptions {
   quizz: Quizz
@@ -58,6 +71,8 @@ export interface RoundManagerOptions {
   getManagerId: () => string
   broadcast: BroadcastFn
   send: SendFn
+  emitStatus?: EmitStatusFn
+  sendPlayers?: SendPlayersFn
   onNewQuestion: () => void
   onGameFinished: (_result: GameResult) => void | Promise<void>
   persistence?: CloudGame
@@ -93,6 +108,9 @@ export class RoundManager {
   private tempOldLeaderboard: Player[] | null = null
   private questionsHistory: QuestionResult[] = []
   private autoAdvanceTimer: NodeJS.Timeout | null = null
+  private answerCountTimer: NodeJS.Timeout | null = null
+  private answerCountPending = false
+  private openRoundId: string | undefined = undefined
   private processing = false
 
   constructor(opts: RoundManagerOptions) {
@@ -126,6 +144,59 @@ export class RoundManager {
   stop(): void {
     this.started = false
     this.acceptingAnswers = false
+    this.clearAnswerCountTimer()
+  }
+
+  private clearAnswerCountTimer(): void {
+    if (this.answerCountTimer) {
+      clearTimeout(this.answerCountTimer)
+      this.answerCountTimer = null
+      this.answerCountPending = false
+    }
+  }
+
+  private emitAnswerCount(socket?: GameSocket): void {
+    if (this.opts.players.count() < 32) {
+      if (socket) {
+        socket
+          .to(this.opts.gameId)
+          .emit(EVENTS.GAME.PLAYER_ANSWER, this.playersAnswers.length)
+      } else {
+        this.opts.io
+          .to(this.opts.gameId)
+          .emit(EVENTS.GAME.PLAYER_ANSWER, this.playersAnswers.length)
+      }
+
+      return
+    }
+
+    if (this.answerCountTimer) {
+      this.answerCountPending = true
+
+      return
+    }
+
+    if (socket) {
+      socket
+        .to(this.opts.gameId)
+        .emit(EVENTS.GAME.PLAYER_ANSWER, this.playersAnswers.length)
+    } else {
+      this.opts.io
+        .to(this.opts.gameId)
+        .emit(EVENTS.GAME.PLAYER_ANSWER, this.playersAnswers.length)
+    }
+
+    this.answerCountTimer = setTimeout(() => {
+      this.answerCountTimer = null
+
+      if (this.answerCountPending && this.running()) {
+        this.answerCountPending = false
+        this.opts.io
+          .to(this.opts.gameId)
+          .emit(EVENTS.GAME.PLAYER_ANSWER, this.playersAnswers.length)
+      }
+    }, 500)
+    this.answerCountTimer.unref()
   }
 
   private running(): boolean {
@@ -429,6 +500,7 @@ export class RoundManager {
 
   private async publishAnswers(deadline: Date | null) {
     const roundId = await this.opts.persistence?.roundId(this.position)
+    this.openRoundId = roundId
     await this.opts.broadcast(
       STATUS.SELECT_ANSWER,
       {
@@ -459,6 +531,8 @@ export class RoundManager {
 
     await waiting
     this.acceptingAnswers = false
+    this.clearAnswerCountTimer()
+    this.openRoundId = undefined
 
     if (!this.running()) {
       return
@@ -498,6 +572,8 @@ export class RoundManager {
     }
 
     if (snapshot.round_status === "open") {
+      this.openRoundId = await this.opts.persistence?.roundId(this.position)
+
       if (snapshot.runtime?.name !== STATUS.SELECT_ANSWER) {
         await this.publishAnswers(snapshot.closes_at)
       }
@@ -670,28 +746,61 @@ export class RoundManager {
     const active = scored.filter((player) => player.active)
     this.opts.players.replace(active)
     this.recordHistory(scored, this.isSurvey() ? [] : scored)
-    await Promise.all(
-      active.map((player, index) =>
-        Promise.resolve(
-          this.opts.send(
-            player.id,
-            this.isSurvey() ? STATUS.WAIT : STATUS.SHOW_RESULT,
-            this.isSurvey()
-              ? { text: "game:answerNoted" }
-              : {
-                  correct: player.lastCorrect,
-                  message: player.lastCorrect ? "game:correct" : "game:wrong",
-                  points: player.lastPoints,
-                  myPoints: player.points,
-                  rank: player.rank ?? index + 1,
-                  aheadOfMe:
-                    active.find((other) => other.points > player.points)
-                      ?.username ?? null,
-                },
+
+    if (this.opts.sendPlayers) {
+      if (this.isSurvey()) {
+        await this.opts.sendPlayers(
+          active.map((player) => ({
+            id: player.id,
+            clientId: player.clientId,
+            status: STATUS.WAIT,
+            data: { text: "game:answerNoted" },
+          })),
+        )
+      } else {
+        await this.opts.sendPlayers(
+          active.map((player, index) => ({
+            id: player.id,
+            clientId: player.clientId,
+            status: STATUS.SHOW_RESULT,
+            data: {
+              correct: player.lastCorrect,
+              message: player.lastCorrect ? "game:correct" : "game:wrong",
+              points: player.lastPoints,
+              myPoints: player.points,
+              rank: player.rank ?? index + 1,
+              aheadOfMe:
+                active.find((other) => other.points > player.points)
+                  ?.username ?? null,
+            },
+          })),
+        )
+      }
+    } else {
+      await Promise.all(
+        active.map((player, index) =>
+          Promise.resolve(
+            this.opts.send(
+              player.id,
+              this.isSurvey() ? STATUS.WAIT : STATUS.SHOW_RESULT,
+              this.isSurvey()
+                ? { text: "game:answerNoted" }
+                : {
+                    correct: player.lastCorrect,
+                    message: player.lastCorrect ? "game:correct" : "game:wrong",
+                    points: player.lastPoints,
+                    myPoints: player.points,
+                    rank: player.rank ?? index + 1,
+                    aheadOfMe:
+                      active.find((other) => other.points > player.points)
+                        ?.username ?? null,
+                  },
+            ),
           ),
         ),
-      ),
-    )
+      )
+    }
+
     await this.opts.send(this.opts.getManagerId(), STATUS.SHOW_RESPONSES, {
       ...this.question,
       ...(this.isSurvey() && { solutions: undefined }),
@@ -823,23 +932,36 @@ export class RoundManager {
     this.started = false
     this.processing = false
 
+    const emitDirect = this.opts.emitStatus
+
     if (this.isSurvey()) {
       const data = {
         subject: report.subject,
         totalPlayers: players.length,
         totalQuestions: report.questions.length,
       }
-      await persistence.broadcast({ name: STATUS.SUMMARY, data }, this.position)
-      await Promise.all(
-        [
-          this.opts.getManagerId(),
-          ...players
-            .filter((player) => player.active)
-            .map((player) => player.id),
-        ].map((id) =>
-          Promise.resolve(this.opts.send(id, STATUS.SUMMARY, data)),
-        ),
-      )
+
+      if (emitDirect) {
+        emitDirect(this.opts.getManagerId(), STATUS.SUMMARY, data)
+        for (const player of players.filter((entry) => entry.active)) {
+          emitDirect(player.id, STATUS.SUMMARY, data)
+        }
+      } else {
+        await persistence.broadcast(
+          { name: STATUS.SUMMARY, data },
+          this.position,
+        )
+        await Promise.all(
+          [
+            this.opts.getManagerId(),
+            ...players
+              .filter((player) => player.active)
+              .map((player) => player.id),
+          ].map((id) =>
+            Promise.resolve(this.opts.send(id, STATUS.SUMMARY, data)),
+          ),
+        )
+      }
 
       return
     }
@@ -848,20 +970,36 @@ export class RoundManager {
       .slice(0, 3)
       .map(({ username, points, rank }) => ({ username, points, rank }))
     const data = { subject: report.subject, top }
-    await persistence.broadcast({ name: STATUS.FINISHED, data }, this.position)
-    await this.opts.send(this.opts.getManagerId(), STATUS.FINISHED, data)
-    await Promise.all(
+
+    if (emitDirect) {
+      emitDirect(this.opts.getManagerId(), STATUS.FINISHED, data)
       players
         .filter((player) => player.active)
-        .map((player, index) =>
-          Promise.resolve(
-            this.opts.send(player.id, STATUS.FINISHED, {
-              ...data,
-              rank: player.rank ?? index + 1,
-            }),
+        .forEach((player, index) => {
+          emitDirect(player.id, STATUS.FINISHED, {
+            ...data,
+            rank: player.rank ?? index + 1,
+          })
+        })
+    } else {
+      await persistence.broadcast(
+        { name: STATUS.FINISHED, data },
+        this.position,
+      )
+      await this.opts.send(this.opts.getManagerId(), STATUS.FINISHED, data)
+      await Promise.all(
+        players
+          .filter((player) => player.active)
+          .map((player, index) =>
+            Promise.resolve(
+              this.opts.send(player.id, STATUS.FINISHED, {
+                ...data,
+                rank: player.rank ?? index + 1,
+              }),
+            ),
           ),
-        ),
-    )
+      )
+    }
   }
 
   // ── Player actions ───────────────────────────────────────────────────────
@@ -969,10 +1107,14 @@ export class RoundManager {
       return
     }
 
-    if (
-      !this.acceptingAnswers ||
-      receipt.roundId !== (await persistence.roundId(this.position))
-    ) {
+    if (!this.acceptingAnswers) {
+      return
+    }
+
+    const expectedRoundId =
+      this.openRoundId ?? (await persistence.roundId(this.position))
+
+    if (receipt.roundId !== expectedRoundId) {
       return
     }
 
@@ -990,12 +1132,17 @@ export class RoundManager {
       })
     }
 
-    await this.opts.send(socket.id, STATUS.WAIT, {
-      text: "game:waitingForAnswers",
-    })
-    socket
-      .to(this.opts.gameId)
-      .emit(EVENTS.GAME.PLAYER_ANSWER, this.playersAnswers.length)
+    if (this.opts.emitStatus) {
+      this.opts.emitStatus(socket.id, STATUS.WAIT, {
+        text: "game:waitingForAnswers",
+      })
+    } else {
+      await this.opts.send(socket.id, STATUS.WAIT, {
+        text: "game:waitingForAnswers",
+      })
+    }
+
+    this.emitAnswerCount(socket)
     this.endIfEveryoneAnswered()
   }
 

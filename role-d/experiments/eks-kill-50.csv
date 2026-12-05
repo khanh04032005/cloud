@@ -1,0 +1,3 @@
+run_id,room_id,started_at_local,kill_time_local,ready_time_local,ready_seconds,players,reconnect_count,reconnect_p95_ms,ack_p50_ms,ack_p95_ms,answers_accepted,answers_expected,player_failure_rate,k6_exit,host_exit,db_answers,published,score_processed,stats_processed,audit_mismatches,notes
+kill-50-retest-1,01a241d6-62e2-71bd-93fe-327d69ee1aac,2026-12-04T23:14:59+07:00,2026-12-04T23:15:31+07:00,2026-12-04T23:15:46+07:00,15,50,50,1830.1,501,1776.9,399,400,0.02,0,0,399,399,399,399,0,question_6_missing_one_answer_after_pod_recovery
+kill-50-retest-2,01a241db-95c7-77cc-b6b9-b171a07babf4,2026-12-04T23:20:41+07:00,2026-12-04T23:21:12+07:00,2026-12-04T23:21:24+07:00,12,50,50,2304.3,370.5,937.85,400,400,0,0,0,400,400,400,400,0,complete

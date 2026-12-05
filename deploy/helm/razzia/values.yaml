@@ -70,6 +70,7 @@ apps:
     env:
       ROOM_LEASE_TTL_MS: "9000"
       GAME_SPEED: "1"
+      PG_POOL_MAX: "8"
     probe: { live: /health/live, ready: /health/ready }
     metrics: true
     preStopSeconds: 15
