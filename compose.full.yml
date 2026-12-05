@@ -84,7 +84,11 @@ services:
       KAFKA_AUTO_CREATE_TOPICS_ENABLE: "false"
       KAFKA_HEAP_OPTS: -Xms256m -Xmx512m
     healthcheck:
-      test: ["CMD-SHELL", "/opt/kafka/bin/kafka-topics.sh --bootstrap-server localhost:9092 --list"]
+      test:
+        [
+          "CMD-SHELL",
+          "/opt/kafka/bin/kafka-topics.sh --bootstrap-server localhost:9092 --list",
+        ]
       interval: 5s
       retries: 30
 
@@ -96,8 +100,16 @@ services:
     entrypoint: ["/opt/kafka/bin/kafka-topics.sh"]
     command:
       [
-        "--bootstrap-server", "kafka:9092", "--create", "--if-not-exists",
-        "--topic", "answers", "--partitions", "3", "--replication-factor", "1",
+        "--bootstrap-server",
+        "kafka:9092",
+        "--create",
+        "--if-not-exists",
+        "--topic",
+        "answers",
+        "--partitions",
+        "3",
+        "--replication-factor",
+        "1",
       ]
 
   migrate: # trên EKS: Helm hook Job, cùng image

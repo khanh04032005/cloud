@@ -27,13 +27,21 @@ const CODES = (__ENV.INVITE_CODES || "")
   .map((code) => code.trim())
   .filter(Boolean)
 const MODE = __ENV.ANSWER_MODE || "random"
+const CHOICE_MODE = __ENV.CHOICE_MODE || "random"
 const SCENARIO = __ENV.SCENARIO || "play"
+const SMOKE_VUS = Number(__ENV.SMOKE_VUS || 0)
 const RECONNECT_EVERY = Number(__ENV.RECONNECT_EVERY || 10)
 const SOCKET_MS = Number(__ENV.SOCKET_MS || 180000)
+const MAX_RECONNECT_ATTEMPTS = Number(__ENV.MAX_RECONNECT_ATTEMPTS || 20)
 // BCAST_LOG=1: log receive time of room-wide events; analyse with load/bcast-spread.mjs.
 // Use with k6 --console-output=<file> so the lines do not flood the terminal.
 const BCAST_LOG = __ENV.BCAST_LOG === "1"
-const BCAST_EVENTS = new Set(["SHOW_START", "SHOW_QUESTION", "SELECT_ANSWER", "SHOW_RESULT"])
+const BCAST_EVENTS = new Set([
+  "SHOW_START",
+  "SHOW_QUESTION",
+  "SELECT_ANSWER",
+  "SHOW_RESULT",
+])
 
 function stages() {
   if (!__ENV.STAGES) {
@@ -49,8 +57,23 @@ function stages() {
 const ramp = stages()
 const stats = ["avg", "min", "med", "p(90)", "p(95)", "p(99)", "max", "count"]
 
-export const options = ramp
-  ? {
+function buildOptions() {
+  if (SMOKE_VUS > 0) {
+    return {
+      scenarios: {
+        players: {
+          executor: "per-vu-iterations",
+          vus: SMOKE_VUS,
+          iterations: 1,
+          maxDuration: "3m",
+        },
+      },
+      summaryTrendStats: stats,
+    }
+  }
+
+  if (ramp) {
+    return {
       scenarios: {
         players: {
           executor: "ramping-vus",
@@ -60,17 +83,22 @@ export const options = ramp
       },
       summaryTrendStats: stats,
     }
-  : {
-      scenarios: {
-        players: {
-          executor: "constant-vus",
-          vus: Number(__ENV.PLAYERS || 20),
-          duration: __ENV.DURATION || "3m",
-          gracefulStop: "30s",
-        },
+  }
+
+  return {
+    scenarios: {
+      players: {
+        executor: "constant-vus",
+        vus: Number(__ENV.PLAYERS || 20),
+        duration: __ENV.DURATION || "3m",
+        gracefulStop: "30s",
       },
-      summaryTrendStats: stats,
-    }
+    },
+    summaryTrendStats: stats,
+  }
+}
+
+export const options = buildOptions()
 
 function noteFailure(message) {
   failures.add(1)
@@ -88,7 +116,7 @@ function answerDelay(timeSeconds) {
     return Math.max(0, windowMs - 1500)
   }
 
-  // k6 socket.setTimeout rejects 0
+  // Socket.setTimeout in k6 rejects 0.
   return Math.max(1, Math.floor(Math.random() * windowMs * 0.7))
 }
 
@@ -104,18 +132,92 @@ function postJson(pathname, body, token, name) {
   return response
 }
 
-function runSocket(opts) {
+function runSocket(opts, state) {
   let opened = false
   let reconnected = false
   let shouldReconnect = false
+  let finished = false
+  let reset = false
 
   const response = ws.connect(engineUrl(BASE), {}, (socket) => {
-    const answered = new Set()
-    let questionKey = 0
-    let ackAt = 0
-    let acks = 0
-    let choice = 0
+    let socketClosed = false
     let lastTick = 0
+    const observedWait = new Set()
+
+    const recordAccepted = (key, now) => {
+      if (state.acknowledged.has(key)) {
+        if (observedWait.has(key)) {
+          duplicateAcks.add(1)
+        }
+        observedWait.add(key)
+        return
+      }
+      observedWait.add(key)
+      state.acknowledged.add(key)
+      accepted.add(1)
+      const sentAt = state.sentAt.get(key)
+      if (sentAt) {
+        ackMs.add(now - sentAt)
+      }
+      shouldReconnect = true
+      if (opts.stopAfterFirstAnswer) {
+        socket.setTimeout(() => socket.close(), 200)
+      }
+    }
+
+    const handleStatus = (payload, now) => {
+      if (payload?.name === "SELECT_ANSWER") {
+        const key = Number(state.questionKey) || Number(state.answered.size) + 1
+        if (state.answered.has(key)) {
+          return
+        }
+        state.answered.add(key)
+        const choices = payload.data?.answers?.length || 1
+        const choice =
+          CHOICE_MODE === "alternating"
+            ? (__VU - 1) % choices
+            : Math.floor(Math.random() * choices)
+
+        socket.setTimeout(() => {
+          if (socketClosed) {
+            return
+          }
+          state.sentAt.set(key, Date.now())
+          sent.add(1)
+          socket.send(
+            encodeEvent("player:selectedAnswer", {
+              gameId: opts.gameId,
+              data: { answerKeys: [choice] },
+            }),
+          )
+
+          if (opts.duplicate) {
+            socket.setTimeout(() => {
+              if (socketClosed) {
+                return
+              }
+              duplicates.add(1)
+              sent.add(1)
+              socket.send(
+                encodeEvent("player:selectedAnswer", {
+                  gameId: opts.gameId,
+                  data: { answerKeys: [choice] },
+                }),
+              )
+            }, 300)
+          }
+        }, answerDelay(payload.data?.time))
+      } else if (
+        payload?.name === "WAIT" &&
+        payload.data?.text === "game:waitingForAnswers" &&
+        state.sentAt.has(state.questionKey)
+      ) {
+        recordAccepted(state.questionKey, now)
+      } else if (payload?.name === "FINISHED" || payload?.name === "SUMMARY") {
+        finished = true
+        socket.close()
+      }
+    }
 
     socket.on("message", (raw) => {
       const packet = parseEnginePacket(String(raw))
@@ -161,15 +263,20 @@ function runSocket(opts) {
       } else if (event === "game:startCooldown") {
         lastTick = now
       } else if (event === "game:status") {
-        // first tick comes 1 s after SELECT_ANSWER; other statuses stop the countdown
+        // First tick comes 1 s after SELECT_ANSWER; other statuses stop the countdown.
         lastTick = payload?.name === "SELECT_ANSWER" ? now : 0
       }
 
-      if (BCAST_LOG && event === "game:status" && BCAST_EVENTS.has(payload?.name)) {
-        console.log(`BCAST ${payload.name} ${questionKey} ${now}`)
+      if (
+        BCAST_LOG &&
+        event === "game:status" &&
+        BCAST_EVENTS.has(payload?.name)
+      ) {
+        console.log(`BCAST ${payload.name} ${state.questionKey} ${now}`)
       }
 
       if (event === "game:reset") {
+        reset = true
         console.error(`reset ${payload}`)
         socket.close()
         return
@@ -178,88 +285,57 @@ function runSocket(opts) {
       if (event === "player:successReconnect") {
         reconnected = true
         opts.onReconnected?.()
+        if (payload?.currentQuestion?.current) {
+          state.questionKey = payload.currentQuestion.current
+          state.totalQuestions =
+            payload.currentQuestion.total || state.totalQuestions
+        }
+        if (
+          payload?.acceptedAnswer &&
+          state.sentAt.has(state.questionKey) &&
+          !state.acknowledged.has(state.questionKey)
+        ) {
+          recordAccepted(state.questionKey, now)
+        } else if (
+          !payload?.acceptedAnswer &&
+          payload?.status?.name === "SELECT_ANSWER"
+        ) {
+          // The previous send did not reach the database; retry this open round.
+          state.answered.delete(state.questionKey)
+        }
+        if (payload?.status?.name !== "WAIT") {
+          handleStatus(payload?.status, now)
+        }
       }
 
       if (event === "game:updateQuestion" && payload?.current) {
-        questionKey = payload.current
+        state.questionKey = payload.current
+        state.totalQuestions = payload.total || state.totalQuestions
       }
 
-      if (event === "game:status" && payload?.name === "SELECT_ANSWER") {
-        const key = questionKey || answered.size + 1
-
-        if (answered.has(key)) {
-          return
-        }
-
-        answered.add(key)
-        choice = Math.floor(Math.random() * (payload.data.answers?.length || 1))
-
-        socket.setTimeout(() => {
-          ackAt = Date.now()
-          acks = 0
-          sent.add(1)
-          socket.send(
-            encodeEvent("player:selectedAnswer", {
-              gameId: opts.gameId,
-              data: { answerKeys: [choice] },
-            }),
-          )
-
-          if (opts.duplicate) {
-            socket.setTimeout(() => {
-              duplicates.add(1)
-              sent.add(1)
-              socket.send(
-                encodeEvent("player:selectedAnswer", {
-                  gameId: opts.gameId,
-                  data: { answerKeys: [choice] },
-                }),
-              )
-            }, 300)
-          }
-        }, answerDelay(payload.data?.time))
-      }
-
-      if (
-        event === "game:status" &&
-        payload?.name === "WAIT" &&
-        payload.data?.text === "game:waitingForAnswers"
-      ) {
-        acks += 1
-
-        if (acks === 1) {
-          ackMs.add(Date.now() - ackAt)
-          accepted.add(1)
-          shouldReconnect = true
-
-          if (opts.stopAfterFirstAnswer) {
-            socket.setTimeout(() => socket.close(), 200)
-          }
-        } else {
-          duplicateAcks.add(1)
-        }
-      }
-
-      if (
-        event === "game:status" &&
-        (payload?.name === "FINISHED" || payload?.name === "SUMMARY")
-      ) {
-        socket.close()
+      if (event === "game:status") {
+        handleStatus(payload, now)
       }
     })
 
     socket.on("error", (err) => {
-      noteFailure(`ws ${err.error()}`)
+      console.error(`ws ${err.error()}`)
+    })
+    socket.on("close", () => {
+      socketClosed = true
     })
 
-    socket.setTimeout(() => socket.close(), SOCKET_MS)
+    socket.setTimeout(
+      () => socket.close(),
+      Math.max(1, opts.deadline - Date.now()),
+    )
   })
 
-  const connected = response && response.status === 101 && opened
-  return { connected, reconnected, shouldReconnect }
+  const connected = response?.status === 101 && opened
+  return { connected, reconnected, shouldReconnect, finished, reset }
 }
 
-export default function () {
+export default function play() {
   if (!BASE || CODES.length === 0) {
     noteFailure("Cần BASE_URL và INVITE_CODES")
     sleep(1)
@@ -291,39 +367,70 @@ export default function () {
 
   const seat = join.json()
   const wantReconnect = SCENARIO === "reconnect" && __VU % RECONNECT_EVERY === 0
-  const first = runSocket({
-    token: auth.token,
-    ticket: seat.ticket,
-    gameId: seat.gameId,
-    duplicate: SCENARIO === "duplicate",
-    stopAfterFirstAnswer: wantReconnect,
-  })
+  const deadline = Date.now() + SOCKET_MS
+  const state = {
+    answered: new Set(),
+    acknowledged: new Set(),
+    sentAt: new Map(),
+    questionKey: 0,
+    totalQuestions: 0,
+  }
+  let current = runSocket(
+    {
+      token: auth.token,
+      ticket: seat.ticket,
+      gameId: seat.gameId,
+      duplicate: SCENARIO === "duplicate",
+      stopAfterFirstAnswer: wantReconnect,
+      deadline,
+    },
+    state,
+  )
 
-  if (!first.connected) {
+  if (!current.connected) {
     noteFailure(`socket không vào phòng ${inviteCode}`)
     return
   }
 
-  if (!wantReconnect || !first.shouldReconnect) {
-    failures.add(0)
-    return
+  let attempts = 0
+  while (
+    !current.finished &&
+    !current.reset &&
+    Date.now() < deadline &&
+    attempts < MAX_RECONNECT_ATTEMPTS
+  ) {
+    attempts += 1
+    const disconnectedAt = Date.now()
+    sleep(Math.min(2, attempts * 0.5))
+    const refreshed = postJson(
+      "/api/auth/session",
+      { token: auth.token },
+      null,
+      "refresh",
+    )
+    const token = refreshed.status === 200 ? refreshed.json().token : auth.token
+    current = runSocket(
+      {
+        token,
+        gameId: seat.gameId,
+        reconnect: true,
+        deadline,
+        onReconnected() {
+          reconnectMs.add(Date.now() - disconnectedAt)
+        },
+      },
+      state,
+    )
   }
 
-  const refreshed = postJson("/api/auth/session", { token: auth.token }, null, "refresh")
-  const token = refreshed.status === 200 ? refreshed.json().token : auth.token
-  const mark = Date.now()
-  const second = runSocket({
-    token,
-    gameId: seat.gameId,
-    reconnect: true,
-    onReconnected() {
-      reconnectMs.add(Date.now() - mark)
-    },
-  })
-
-  if (!second.reconnected) {
-    noteFailure(`reconnect thất bại ${seat.gameId}`)
-  } else {
-    failures.add(0)
+  const complete =
+    current.finished &&
+    (state.totalQuestions === 0 ||
+      state.acknowledged.size >= state.totalQuestions)
+  if (!complete) {
+    console.error(
+      `ván chưa hoàn tất ${seat.gameId}: ${state.acknowledged.size}/${state.totalQuestions} đáp án, ${attempts} lần nối lại`,
+    )
   }
+  failures.add(complete ? 0 : 1)
 }

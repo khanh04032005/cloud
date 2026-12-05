@@ -78,6 +78,10 @@ resource "aws_instance" "nat" {
   source_dest_check           = false # bắt buộc để máy chuyển tiếp gói tin không phải của nó
 
   tags = { Name = "${var.name}-nat" }
+
+  lifecycle {
+    ignore_changes = [ami]
+  }
 }
 
 resource "aws_route" "private_nat" {

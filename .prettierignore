@@ -2,6 +2,9 @@
 
 **/node_modules
 .pnpm-store
+.corepack
+.tools
+/role-d/build
 **/dist
 **/route.gen.ts
 pnpm-lock.yaml

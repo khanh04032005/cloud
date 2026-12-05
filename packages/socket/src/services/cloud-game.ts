@@ -17,6 +17,7 @@ import type { Cloud } from "@razzia/socket/services/cloud"
 import {
   LeaseLost,
   withLease,
+  withSharedLease,
   type RoomLease,
 } from "@razzia/socket/services/leases"
 import { QUESTION_SCORING } from "@razzia/socket/services/scoring"
@@ -121,6 +122,14 @@ export class CloudGame {
     )
   }
 
+  private sharedTransaction<T>(run: (_client: PoolClient) => Promise<T>) {
+    return withSharedLease(
+      this.storage,
+      { gameId: this.gameId, lease: this.lease },
+      run,
+    )
+  }
+
   private write(run: () => Promise<void>) {
     const next = this.writes.then(run)
     this.writes = next.catch(() => undefined)
@@ -145,6 +154,31 @@ export class CloudGame {
         client.query(
           "UPDATE players SET state = $3, state_position = $4 WHERE room_id = $1 AND id = $2",
           [this.gameId, clientId, state, position],
+        ),
+      )
+    })
+  }
+
+  playerStates(
+    entries: Array<{ clientId: string; state: GameState }>,
+    position: number,
+  ) {
+    if (entries.length === 0) {
+      return Promise.resolve()
+    }
+
+    return this.write(async () => {
+      await this.transaction((client) =>
+        client.query(
+          `UPDATE players p SET state = u.state, state_position = $2
+           FROM unnest($3::uuid[], $4::jsonb[]) AS u(id, state)
+           WHERE p.room_id = $1 AND p.id = u.id`,
+          [
+            this.gameId,
+            position,
+            entries.map(({ clientId }) => clientId),
+            entries.map(({ state }) => JSON.stringify(state)),
+          ],
         ),
       )
     })
@@ -186,7 +220,7 @@ export class CloudGame {
     roundId?: string
     keys: number[]
   }): Promise<Receipt> {
-    return this.transaction(async (client) => {
+    return this.sharedTransaction(async (client) => {
       const { rows: rooms } = await client.query<{
         status: string
         current_position: number
@@ -211,15 +245,17 @@ export class CloudGame {
       const { rows: members } = await client.query<{
         active: boolean
         socket_id: string
+        now: Date
       }>(
-        "SELECT active, socket_id FROM players WHERE room_id = $1 AND id = $2 FOR SHARE",
+        "SELECT active, socket_id, clock_timestamp() AS now FROM players WHERE room_id = $1 AND id = $2 FOR SHARE",
         [this.gameId, submission.playerId],
       )
+      const member = members.at(0)
 
       if (
         !room ||
-        !members.at(0)?.active ||
-        members.at(0)?.socket_id !== submission.socketId
+        !member?.active ||
+        member.socket_id !== submission.socketId
       ) {
         return { status: "forbidden" }
       }
@@ -238,14 +274,10 @@ export class CloudGame {
         return CloudGame.receipt(previous, "duplicate")
       }
 
-      const {
-        rows: [clock],
-      } = await client.query<{ now: Date }>("SELECT clock_timestamp() AS now")
-
       if (
         room.status !== "running" ||
         round.status !== "open" ||
-        (round.closes_at && clock.now >= round.closes_at)
+        (round.closes_at && member.now >= round.closes_at)
       ) {
         return { status: "closed", roundId: round.id }
       }
@@ -276,7 +308,7 @@ export class CloudGame {
           choice,
           JSON.stringify(keys),
           correct,
-          clock.now,
+          member.now,
         ],
       )
       const answer = inserted.rows.at(0)

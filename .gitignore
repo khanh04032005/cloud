@@ -9,4 +9,9 @@ release.json
 /.pnpm-store
 /.docker-config
 /.tools/
+/role-d/build/
+**/.terraform/
+**/*.tfstate
+**/*.tfstate.*
+**/*.tfplan
 /packages/streaming/.replay-baseline.json

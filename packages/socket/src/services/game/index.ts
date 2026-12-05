@@ -113,6 +113,8 @@ class Game {
       getManagerId: () => this._manager.id,
       broadcast: this.broadcastStatus.bind(this),
       send: this.sendStatus.bind(this),
+      emitStatus: this.emitStatus.bind(this),
+      sendPlayers: this.sendPlayerStatuses.bind(this),
       onNewQuestion: () => {
         this.playerStatus.clear()
         this.managerStatus = null
@@ -315,6 +317,56 @@ class Game {
     emit()
   }
 
+  private emitStatus<T extends Status>(
+    target: string,
+    status: T,
+    data: StatusDataMap[T],
+  ) {
+    const statusData = { name: status, data }
+
+    if (this._manager.id === target) {
+      this.managerStatus = statusData
+    } else {
+      this.playerStatus.set(target, statusData)
+    }
+
+    if (this.ownsRoom) {
+      this.io.to(target).emit(EVENTS.GAME.STATUS, statusData)
+    }
+  }
+
+  private async sendPlayerStatuses<T extends Status>(
+    entries: Array<{
+      id: string
+      clientId: string
+      status: T
+      data: StatusDataMap[T]
+    }>,
+  ) {
+    for (const entry of entries) {
+      this.playerStatus.set(entry.id, { name: entry.status, data: entry.data })
+    }
+
+    if (this.persistence) {
+      await this.persistence.playerStates(
+        entries.map((entry) => ({
+          clientId: entry.clientId,
+          state: { name: entry.status, data: entry.data },
+        })),
+        this.round.position,
+      )
+    }
+
+    if (this.ownsRoom) {
+      for (const entry of entries) {
+        this.io.to(entry.id).emit(EVENTS.GAME.STATUS, {
+          name: entry.status,
+          data: entry.data,
+        })
+      }
+    }
+  }
+
   // Player actions
 
   join(socket: GameSocket, username?: string) {
@@ -344,6 +396,7 @@ class Game {
     this.round.stop()
     this.round.clearAutoAdvance()
     this.cooldown.abort()
+    this.playerManager.dispose()
     this.cancelManagerGrace()
   }
 

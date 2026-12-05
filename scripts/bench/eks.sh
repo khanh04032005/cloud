@@ -35,7 +35,7 @@ trap cleanup EXIT
 # 0. hệ phải khỏe trước khi đo: socket ready và đủ 3 worker Kafka
 code=$(curl -s -o /dev/null -w '%{http_code}' --max-time 10 "$BASE_URL/health/ready" || true)
 [[ $code == 200 ]] || { log "$BASE_URL/health/ready trả $code"; exit 1; }
-not_ready=$(kubectl -n "$NS" get pods --no-headers | awk '$2 !~ /^([0-9]+)\/\1$/ || $3 != "Running"')
+not_ready=$(kubectl -n "$NS" get pods --no-headers | awk '{split($2, ready, "/"); if (ready[1] != ready[2] || $3 != "Running") print}')
 [[ -z $not_ready ]] || { log "còn pod chưa sẵn sàng:"; echo "$not_ready"; exit 1; }
 POD=$(kubectl -n "$NS" get pods -l app.kubernetes.io/component=socket -o jsonpath='{.items[0].metadata.name}')
 log "target $BASE_URL, socket pod $POD"
@@ -123,3 +123,12 @@ SUMMARY=$OUT/summary.csv
 echo "$(date +%FT%T),$ROW,$SPREAD,$CPU,$PLAYERS,$K6_EXIT" | sed 's/"//g' >>"$SUMMARY"
 log "row added to $SUMMARY"
 tail -1 "$SUMMARY"
+
+# k6 có thể thoát 0 dù một số WebSocket lỗi hoặc người chơi bỏ lỡ câu hỏi.
+expected_answers=$((N * $(jq '.questions | length' questions/out/opentrivia-load.json)))
+actual_answers=$(jq -r '.metrics.answers_accepted.count // 0' "$OUT/k6-$TAG.json")
+failure_rate=$(jq -r '.metrics.player_failures.value // 0' "$OUT/k6-$TAG.json")
+if (( K6_EXIT != 0 || HOST_EXIT != 0 || actual_answers != expected_answers )) || [[ $failure_rate != 0 ]]; then
+  log "run incomplete: accepted $actual_answers/$expected_answers, player_failures=$failure_rate"
+  exit 1
+fi

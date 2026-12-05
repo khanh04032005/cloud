@@ -15,6 +15,7 @@
 ## Kiến trúc
 
 **ALB và nginx không trùng chức năng.**
+
 - ALB là bộ định tuyến ở rìa VPC: có địa chỉ ổn định, trải 2 AZ, health check, tự theo dõi IP pod khi scale.
 - nginx trong pod web chỉ là web server trả file tĩnh.
 - Trên EKS không tránh được load balancer của AWS: dùng ingress-nginx thì AWS vẫn tạo NLB đứng trước. Như vậy ALB đứng thẳng trước pod là ít tầng nhất.

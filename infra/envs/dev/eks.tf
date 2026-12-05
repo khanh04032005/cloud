@@ -6,6 +6,10 @@ locals {
     arm64  = { ami_type = "AL2023_ARM_64_STANDARD", instance_types = ["t4g.medium"] }
   }
   node = local.node_profiles[var.node_arch]
+  node_iam_policies = {
+    CloudWatchAgentServerPolicy  = "arn:aws:iam::aws:policy/CloudWatchAgentServerPolicy"
+    AmazonSSMManagedInstanceCore = "arn:aws:iam::aws:policy/AmazonSSMManagedInstanceCore"
+  }
 }
 
 module "eks" {
@@ -29,22 +33,58 @@ module "eks" {
   subnet_ids = module.vpc.private_subnets
 
   addons = {
-    vpc-cni    = { before_compute = true }
-    coredns    = {}
-    kube-proxy = {}
+    vpc-cni                         = { before_compute = true }
+    coredns                         = {}
+    kube-proxy                      = {}
+    amazon-cloudwatch-observability = {}
   }
 
   eks_managed_node_groups = {
     default = {
-      ami_type       = local.node.ami_type
-      instance_types = local.node.instance_types
-      capacity_type  = var.node_capacity_type
+      ami_type                     = local.node.ami_type
+      instance_types               = local.node.instance_types
+      capacity_type                = var.node_capacity_type
+      iam_role_additional_policies = local.node_iam_policies
 
-      min_size     = var.node_min
-      desired_size = var.node_min
-      max_size     = var.node_max
+      min_size     = 0
+      desired_size = 1
+      max_size     = 1
 
       labels = { "razzia/capacity" = lower(var.node_capacity_type) }
+    }
+
+    ondemand = {
+      ami_type                     = "AL2023_x86_64_STANDARD"
+      instance_types               = ["m7i-flex.large"]
+      capacity_type                = "ON_DEMAND"
+      subnet_ids                   = [module.vpc.private_subnets[0]]
+      iam_role_additional_policies = local.node_iam_policies
+
+      min_size     = 1
+      desired_size = 1
+      max_size     = 1
+
+      labels = {
+        "razzia/capacity" = "on_demand"
+        "razzia/tier"     = "general"
+      }
+    }
+
+    spot_flex = {
+      ami_type                     = "AL2023_x86_64_STANDARD"
+      instance_types               = ["m7i-flex.large", "c7i-flex.large"]
+      capacity_type                = "SPOT"
+      subnet_ids                   = [module.vpc.private_subnets[1]]
+      iam_role_additional_policies = local.node_iam_policies
+
+      min_size     = 1
+      desired_size = 1
+      max_size     = 3
+
+      labels = {
+        "razzia/capacity" = "spot"
+        "razzia/tier"     = "flex"
+      }
     }
   }
 

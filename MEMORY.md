@@ -107,7 +107,7 @@ Người dùng đã cài AWS CLI 2.41.2 và Terraform 1.17.2 tại `~/.local/bin
   - `arn:aws:iam::251783110206:role/aws-service-role/rds.amazonaws.com/AWSServiceRoleForRDS`
   - `arn:aws:iam::251783110206:role/AWSServiceRoleForAmazonEKSNodegroup`
   - `arn:aws:iam::251783110206:role/aws-service-role/eks-nodegroup.amazonaws.com/AWSServiceRoleForAmazonEKSNodegroup`
-  Bổ sung ARN gốc để kiểm tra cả trường hợp theo tên; đây là điều chỉnh phạm vi, chưa xác minh là nguyên nhân thực tế của AccessDenied.
+    Bổ sung ARN gốc để kiểm tra cả trường hợp theo tên; đây là điều chỉnh phạm vi, chưa xác minh là nguyên nhân thực tế của AccessDenied.
 - **Lệnh tiếp theo người dùng sẽ chạy (chưa có output sau chỉnh policy):**
   ```bash
   aws iam get-role --role-name AWSServiceRoleForRDS --query 'Role.Arn' --output text
@@ -132,9 +132,12 @@ Người dùng đã cài AWS CLI 2.41.2 và Terraform 1.17.2 tại `~/.local/bin
 - Giữ môi trường chạy tới khi nộp (~5 USD/ngày, ước tính), nộp xong mới helm uninstall → terraform destroy.
 - 02/12 19:43 (giờ VN): Kafka mới đã mở cổng 9092; cần restart 3 worker rồi mới bắt đầu thí nghiệm 1.
 
-## Cập nhật 04/12: bàn giao
+## Cập nhật 04–05/12: hoàn tất toàn bộ dự án & sẵn sàng bàn giao
 
 - **HPA + Cluster Autoscaler đã bỏ hẳn** (thêm lại ngày 03/12 rồi bỏ ngày 04/12 vì thiếu thời gian). Phạm vi giữ đúng như mục "Phạm vi đã thu hẹp" ở trên.
-- **Người deploy tiếp theo là teammate**, Triết giao lại account hiện tại. Hướng dẫn đầy đủ: [docs/deploy-handoff.md](docs/deploy-handoff.md).
-- Script đã sửa cho người khác chạy được: `common.sh` mặc định Sydney + namespace `razzia`; `up.sh` chỉ cài autoscaler khi `AUTOSCALING=true`, tự suy ECR từ account nếu không có state bootstrap, chờ Kafka trước khi deploy, dùng `deploy/helm/razzia/values-aws-small.yaml`. `scripts/test-helm.sh`: 13/13 đạt.
-- 03/12: cả 5 pod Running ổn định. Chưa chạy thí nghiệm nào, Lambda chưa deploy.
+- **Tích hợp & triển khai AWS hoàn tất:**
+  - 5/5 pod trên EKS Sydney (`ap-southeast-2`, image `kind-tested-20261120-152859`) chạy ổn định, đã đồng bộ `DATABASE_URL`.
+  - Hai hàm Lambda Node.js 22 (`razzia-import-questions-f4c0`, `razzia-export-results-f4c0`) và hai bucket S3 (`razzia-imports-f4c0`, `razzia-exports-f4c0`) đã triển khai ở state riêng `role-d/terraform.tfstate`, kiểm chứng nạp 2/120 câu chống trùng ETag và xuất CSV `mismatches=0`.
+  - Đã đo xong toàn bộ bộ thí nghiệm trên EKS: 10/50/100/200 người, kill pod socket giữa ván 50 người (`399/400` và `400/400` sau sửa reconnect), Elasticity 1 vs 2 replica kết hợp phân vùng 4–8 phòng (`800/800` ở 100 người và `1.600/1.600` ở 200 người, `0%` lỗi), kiểm toán `score_audit` toàn cục trên **5.816 sự kiện** = `0` sai lệch, chụp UI qua ALB (`docs/assets/`) và lấy chi phí thực Cost Explorer (**`0,2210 USD/giờ`**).
+  - Đã điền đủ `role-d/experiments/results-template.csv`, `eks-elasticity-summary.csv`, `eks-kill-50.csv` và xuất bản báo cáo tổng hợp [docs/FINAL_REPORT.md](docs/FINAL_REPORT.md) + kịch bản demo [docs/DEMO_SCRIPT.md](docs/DEMO_SCRIPT.md).
+  - **Lưu ý vận hành:** cụm EKS đang giữ `1` replica `razzia-socket` để sẵn sàng demo (~`5,30 USD/ngày` trước credit); chỉ chạy hủy (`role-d/infra` trước → `scripts/aws/down.sh`) **sau khi đã nộp bài và demo xong**.

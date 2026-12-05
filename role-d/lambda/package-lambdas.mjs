@@ -1,5 +1,5 @@
 import { execFileSync } from "node:child_process"
-import { cp, mkdir, rm } from "node:fs/promises"
+import { cp, mkdir, rm, writeFile } from "node:fs/promises"
 import path from "node:path"
 import { fileURLToPath } from "node:url"
 
@@ -17,15 +17,44 @@ async function pack(name, files) {
     await cp(path.join(root, file.from), target)
   }
 
+  // Keep npm inside this bundle; without a manifest it walks up to role-d/.
+  await writeFile(
+    path.join(dir, "package.json"),
+    JSON.stringify({ name: `razzia-${name}`, private: true, type: "module" }),
+  )
+
+  const npmCli = path.join(
+    path.dirname(process.execPath),
+    "node_modules/npm/bin/npm-cli.js",
+  )
   execFileSync(
-    "npm",
-    ["install", "--omit=dev", "--no-package-lock", "pg@8.16.3", "@aws-sdk/client-s3@3.864.0"],
+    process.platform === "win32" ? process.execPath : "npm",
+    [
+      ...(process.platform === "win32" ? [npmCli] : []),
+      "install",
+      "--omit=dev",
+      "--no-package-lock",
+      "--save-exact",
+      "pg@8.16.3",
+      "@aws-sdk/client-s3@3.1184.0",
+    ],
     { cwd: dir, stdio: "inherit" },
   )
 
   const zip = path.join(build, `${name}.zip`)
   await rm(zip, { force: true })
-  execFileSync("zip", ["-qr", zip, "."], { cwd: dir, stdio: "inherit" })
+  if (process.platform === "win32") {
+    // Windows includes bsdtar, which selects ZIP from the .zip extension.
+    execFileSync("tar", ["-a", "-cf", zip, "."], {
+      cwd: dir,
+      stdio: "inherit",
+    })
+  } else {
+    execFileSync("zip", ["-qr", zip, "."], {
+      cwd: dir,
+      stdio: "inherit",
+    })
+  }
   console.log(zip)
 }
 

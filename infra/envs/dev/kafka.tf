@@ -69,6 +69,10 @@ resource "aws_instance" "kafka" {
 
   tags = { Name = "${var.name}-kafka" }
 
+  lifecycle {
+    ignore_changes = [ami, user_data]
+  }
+
   # Cần NAT để tải Java và Kafka lúc khởi động.
   depends_on = [aws_route.private_nat, module.vpc]
 }

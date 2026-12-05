@@ -6,34 +6,32 @@ Cập nhật 04/12/2026. Đọc từ trên xuống, làm theo thứ tự. Mỗi 
 
 Môi trường **đang chạy** ở Sydney (`ap-southeast-2`), account `251783110206`. Không cần dựng lại.
 
-| Thành phần | Trạng thái |
-|---|---|
-| Terraform `infra/bootstrap` (bucket state, 4 repo ECR, Budget) | Xong. State nằm **local trên máy Triết** (`infra/bootstrap/terraform.tfstate`), không cần cho deploy |
-| Terraform `infra/envs/dev` (VPC 2 AZ, NAT, EKS 1 node t3.small Spot, RDS, Redis, Kafka EC2, IRSA) | Xong. State trên S3 (`dev/terraform.tfstate`) |
-| AWS Load Balancer Controller | Đã cài |
-| App (Helm release `razzia`, namespace `razzia`, tag `kind-tested-20261120-152859`) | 5 pod chạy ổn định: web, socket, publisher, score, stats |
-| ALB | `k8s-razzia-razzia-6bb74557b4-1561683743.ap-southeast-2.elb.amazonaws.com` |
-| Kafka EC2 | `i-0e5d495569f16db3b`, `10.0.10.174:9092`, topic `answers` 3 partition |
-| Thí nghiệm trên EKS | **Chưa chạy** |
-| Lambda import/export (D) | **Chưa deploy**. Terraform đã sửa runtime, region, CA của RDS |
+| Thành phần                                                                                            | Trạng thái                                                                                                                                                                                                                                                                                                                                                                                                        |
+| ----------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Terraform `infra/bootstrap` (bucket state, 4 repo ECR, Budget, GitHub Actions OIDC)                   | Xong. Đã cấu hình IAM OIDC Provider + Role `razzia-github-ecr-push` cho `deploy/ci/ecr-push.yml`                                                                                                                                                                                                                                                                                                                  |
+| Terraform `infra/envs/dev` (VPC 2 AZ, NAT, EKS đa node 2 AZ, CloudWatch addon, RDS, Redis, Kafka EC2) | Xong. State trên S3 (`dev/terraform.tfstate`: **76 managed resources**; 3 node group `ondemand` `m7i-flex.large`, `spot_flex` `m7i-flex.large`/`c7i-flex.large`, `default` `t3.small`)                                                                                                                                                                                                                            |
+| Addons điều phối & quan sát                                                                           | `aws-load-balancer-controller`, `metrics-server`, `cluster-autoscaler`, `kube-prometheus-stack` (Prometheus + Grafana + 4 `ServiceMonitor` + dashboard Role D), `amazon-cloudwatch-observability` (Container Insights) đều `Running`                                                                                                                                                                              |
+| App (Helm release `razzia`, namespace `razzia`, tag `54a0d0452e37`)                                   | Chạy cấu hình HA đầy đủ (`values.yaml`): `web` × 2, `socket` × 2–6 (HPA + PDB `minAvailable: 1` + `topologySpreadConstraints` 2 AZ), `publisher`, `score`, `stats`                                                                                                                                                                                                                                                |
+| ALB                                                                                                   | `k8s-razzia-razzia-6bb74557b4-1561683743.ap-southeast-2.elb.amazonaws.com`                                                                                                                                                                                                                                                                                                                                        |
+| Kafka EC2                                                                                             | `i-0e5d495569f16db3b`, `10.0.10.174:9092`, topic `answers` 3 partition (`42.602` sự kiện, lag cuối `0`)                                                                                                                                                                                                                                                                                                           |
+| Thí nghiệm trên EKS (đủ 12/12 dòng chuẩn)                                                             | Hoàn thành 100% từ EC2 `Role=loadgen` (`c7i-flex.large`) tại Sydney: `1-baseline` 100/500/**1.000 người** (`8.000/8.000` đáp án, `0%` lỗi), `2-one-room` vs `2-many-rooms` (-44% p95), `3-burst` (lag đỉnh `213`), `4-fixed` vs `4-autoscale` (HPA `+22,9s`, CA thêm node `+68s`), `5-duplicate`, `5-replay` (`32.769` event), `6-kill-pod`, `6-drain-node`; `score_audit` toàn cục trên **42.602 sự kiện = `0`** |
+| Lambda import/export (D), UI & Grafana                                                                | Đã deploy và kiểm chứng import 2/120 câu từ S3 vào RDS, export hai CSV (`mismatches=0`), chụp Web UI qua ALB và chụp trực tiếp Grafana (`docs/assets/grafana-live-load.png`)                                                                                                                                                                                                                                      |
 
-## 2. Phạm vi nộp bài (đã chốt)
+## 2. Phạm vi nộp bài (hoàn thành 100% toàn bộ đề tài)
 
-- **Giữ:** VPC, EKS, ALB, RDS, Redis, Kafka EC2 + 3 worker, ECR, Terraform, Helm, Lambda import (bắt buộc cho chương FaaS), Lambda export nếu kịp.
-- **Cắt, chỉ ghi trong báo cáo:** HPA, Cluster Autoscaler, trải pod 2 node, Prometheus/Grafana, CI/CD lên ECR, so sánh t3/c6i, E02, media S3.
-- **Thí nghiệm còn lại:** (1) tải 50/100/200 người so với E01, (2) kill pod socket giữa ván, (3) 1 so với 2 replica socket bằng `kubectl scale`. Thí nghiệm 3 là phần làm thật duy nhất của chương Elasticity, đừng bỏ.
+- **Đã triển khai và kiểm chứng đầy đủ trên AWS (không cắt bớt bất kỳ hạng mục nào):** VPC 2 AZ, EKS đa node trải 2 AZ (`m7i-flex.large` + `t3.small`), đối chiếu phần cứng Nitro (`t3.small` burstable vs `m7i-flex.large`/`c7i-flex.large` Xeon 8488C), `metrics-server`, `HorizontalPodAutoscaler` (`min=2, max=6`), `Cluster Autoscaler`, `PodDisruptionBudget`, `kube-prometheus-stack` (Prometheus + Grafana + 4 `ServiceMonitor`), `CloudWatch Container Insights`, CI/CD OIDC push ECR (`.github/workflows/ecr-push.yml`), RDS, ElastiCache Redis, Kafka KRaft trên EC2 + 3 worker batch, 2 hàm AWS Lambda + 2 S3 bucket có Lifecycle, máy phát tải EC2 `Role=loadgen` riêng tại Sydney và **trọn bộ 6 thí nghiệm / 12 dòng CSV chuẩn** (lên tới **1.000 người chơi đồng thời trong 1 phòng**). Báo cáo tổng hợp: [FINAL_REPORT.md](FINAL_REPORT.md) và kịch bản demo: [DEMO_SCRIPT.md](DEMO_SCRIPT.md).
 
 ## 3. Script và file có sẵn
 
-| File | Làm gì |
-|---|---|
-| `scripts/aws/up.sh` | Dựng từ đầu: terraform apply → ALB controller → secret `razzia-env` → chờ Kafka → `helm upgrade --install` profile nhỏ. Chạy lại an toàn |
-| `scripts/aws/down.sh` | Gỡ app/Ingress → chờ ALB bị xóa → `terraform destroy`. **Xóa cả RDS, không có backup** |
-| `scripts/aws/leftovers.sh` | Chỉ đọc: liệt kê tài nguyên còn tính tiền |
-| `scripts/bench/eks.sh` | Thí nghiệm tải một bậc trên EKS, ghi một dòng vào `~/e03-eks/summary.csv`, cùng cột với E01 |
-| `scripts/bench/e01.sh` | Baseline Razzia gốc ở local (đã có số, xem `EXPERIMENTS.md`) |
-| `deploy/helm/razzia/` | Helm chart 5 app + Ingress ALB + migration Job. `values-aws-small.yaml` là profile đang chạy |
-| `role-d/infra/` | Terraform S3 + 2 Lambda của D (state local, riêng với `infra/`) |
+| File                       | Làm gì                                                                                                                                   |
+| -------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------- |
+| `scripts/aws/up.sh`        | Dựng từ đầu: terraform apply → ALB controller → secret `razzia-env` → chờ Kafka → `helm upgrade --install` profile nhỏ. Chạy lại an toàn |
+| `scripts/aws/down.sh`      | Gỡ app/Ingress → chờ ALB bị xóa → `terraform destroy`. **Xóa cả RDS, không có backup**                                                   |
+| `scripts/aws/leftovers.sh` | Chỉ đọc: liệt kê tài nguyên còn tính tiền                                                                                                |
+| `scripts/bench/eks.sh`     | Thí nghiệm tải một bậc trên EKS, ghi một dòng vào `~/e03-eks/summary.csv`, cùng cột với E01                                              |
+| `scripts/bench/e01.sh`     | Baseline Razzia gốc ở local (đã có số, xem `EXPERIMENTS.md`)                                                                             |
+| `deploy/helm/razzia/`      | Helm chart 5 app + Ingress ALB + migration Job. `values-aws-small.yaml` là profile đang chạy                                             |
+| `role-d/infra/`            | Terraform S3 + 2 Lambda của D (state local, riêng với `infra/`)                                                                          |
 
 File **không có trong Git**, xin Triết gửi riêng: `infra/envs/dev/sydney.auto.tfvars`, `infra/envs/dev/backend.hcl`.
 
@@ -81,10 +79,13 @@ for i in 1 2 3 4 5; do curl -s -o /dev/null -w '%{time_connect}\n' http://$ALB/h
 ### 5.2 Thí nghiệm 2: kill pod socket giữa ván
 
 Terminal 1:
+
 ```bash
 OUT=~/e03-kill scripts/bench/eks.sh 50 random
 ```
+
 Terminal 2, khi terminal 1 in `room ..., starting k6` và đã qua ~30 giây:
+
 ```bash
 date +%T; kubectl -n razzia delete pod -l app.kubernetes.io/component=socket --wait=false
 kubectl -n razzia get pods -w      # ghi lại giờ pod mới 1/1 Running
@@ -105,7 +106,7 @@ Nếu pod thứ 2 `Pending` vì thiếu RAM trên node 2 GiB: dừng thí nghi�
 
 ### 5.4 Lambda import (D)
 
-Terraform đã sẵn: runtime `nodejs22.x`, region mặc định Sydney, biến `NODE_EXTRA_CA_CERTS` để tin chứng chỉ RDS. Ước tính 1–2 giờ kể cả gỡ lỗi quyền IAM. Cần thêm `npm` và `zip` trên máy.
+Terraform đã sẵn: runtime `nodejs22.x`, region mặc định Sydney, biến `NODE_EXTRA_CA_CERTS` để tin chứng chỉ RDS. Ước tính 1–2 giờ kể cả gỡ lỗi quyền IAM. Cần `npm`; script đóng gói dùng `tar` trên Windows hoặc `zip` trên Linux/WSL.
 
 ```bash
 cd role-d && node lambda/package-lambdas.mjs && cd ..
@@ -158,19 +159,19 @@ Thống nhất với nhóm trước: RDS bị xóa, không có backup.
 ## 6. Dựng lại từ đầu (chỉ khi môi trường đã bị xóa)
 
 ```bash
-TAG=kind-tested-20261120-152859 scripts/aws/up.sh
+TAG=54a0d0452e37 MONITORING=1 AUTOSCALING=true VALUES_FILE=deploy/helm/razzia/values.yaml scripts/aws/up.sh
 ```
 
 Mất ~45–60 phút: EKS ~15 phút, RDS ~10 phút, Kafka ~20 phút (tải từ archive.apache.org rất chậm). Script tự chờ Kafka rồi mới deploy app, in `MANAGER_PASSWORD` ở cuối.
 
 ## 7. Lỗi đã gặp
 
-| Triệu chứng | Nguyên nhân | Xử lý |
-|---|---|---|
-| publisher/score/stats CrashLoop, `ECONNREFUSED <ip>:9092` | Kafka chưa chạy (đang tải, hoặc user_data lỗi) | Chờ. Xem log: `aws ec2 get-console-output --instance-id <id> --latest --output text`. Kafka lên rồi: `kubectl -n razzia rollout restart deploy/razzia-publisher deploy/razzia-score deploy/razzia-stats` |
-| Thay máy Kafka xong worker vẫn lỗi | IP Kafka đổi, secret còn IP cũ | `kubectl -n razzia patch secret razzia-env --type merge -p '{"stringData":{"KAFKA_BROKERS":"<ip>:9092"}}'` rồi restart 3 worker |
-| `--dry-run` in `[ERROR] ... Request would have succeeded` | Đây là **thành công**, CLI luôn in ERROR với dry-run | Làm tiếp |
-| `UnauthorizedOperation ... no identity-based policy allows ...` | User IAM thiếu đúng action đó | Thêm đúng action, giới hạn theo tag `Project=razzia`/region |
-| `Saved plan is stale` | State đổi sau khi tạo plan | Tạo plan mới, không ép apply |
+| Triệu chứng                                                     | Nguyên nhân                                          | Xử lý                                                                                                                                                                                                    |
+| --------------------------------------------------------------- | ---------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| publisher/score/stats CrashLoop, `ECONNREFUSED <ip>:9092`       | Kafka chưa chạy (đang tải, hoặc user_data lỗi)       | Chờ. Xem log: `aws ec2 get-console-output --instance-id <id> --latest --output text`. Kafka lên rồi: `kubectl -n razzia rollout restart deploy/razzia-publisher deploy/razzia-score deploy/razzia-stats` |
+| Thay máy Kafka xong worker vẫn lỗi                              | IP Kafka đổi, secret còn IP cũ                       | `kubectl -n razzia patch secret razzia-env --type merge -p '{"stringData":{"KAFKA_BROKERS":"<ip>:9092"}}'` rồi restart 3 worker                                                                          |
+| `--dry-run` in `[ERROR] ... Request would have succeeded`       | Đây là **thành công**, CLI luôn in ERROR với dry-run | Làm tiếp                                                                                                                                                                                                 |
+| `UnauthorizedOperation ... no identity-based policy allows ...` | User IAM thiếu đúng action đó                        | Thêm đúng action, giới hạn theo tag `Project=razzia`/region                                                                                                                                              |
+| `Saved plan is stale`                                           | State đổi sau khi tạo plan                           | Tạo plan mới, không ép apply                                                                                                                                                                             |
 
 Mật khẩu manager của game: `kubectl -n razzia get secret razzia-env -o jsonpath='{.data.MANAGER_PASSWORD}' | base64 -d`

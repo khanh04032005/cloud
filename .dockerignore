@@ -1,5 +1,7 @@
 **/node_modules
 .pnpm-store
+.corepack
+.tools
 .git
 
 # gitignored / secrets - must never enter the build context

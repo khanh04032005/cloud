@@ -222,82 +222,98 @@ type Reply =
 const commands = new Map<string, Promise<unknown>>()
 const rpc = "razzia:room-command"
 
+const isConcurrentPlayerCommand = (command: Command) =>
+  Boolean(cloud) &&
+  (command.event === EVENTS.PLAYER.SELECTED_ANSWER ||
+    command.event === EVENTS.PLAYER.LOGIN)
+
+const executeCommand = async (
+  io: Server,
+  command: Command,
+  localSocket?: GameSocket,
+): Promise<Reply> => {
+  const game = Registry.getInstance().getGameById(command.gameId)
+
+  if (!game || !game.ownsRoom) {
+    return "missing"
+  }
+
+  if (!isConcurrentPlayerCommand(command)) {
+    await game.assertOwner()
+  }
+
+  if (command.event === "settings") {
+    if (game.manager.clientId !== command.clientId) {
+      return "missing"
+    }
+
+    const previousSettings = game.settings
+
+    if (!game.updateSettings(command.settings)) {
+      return "started"
+    }
+
+    try {
+      await cloud?.saveLobby(game)
+    } catch (error) {
+      game.updateSettings(previousSettings)
+      throw error
+    }
+
+    return { settings: game.settings }
+  }
+
+  const { socketId, data } = command
+  const socket: GameSocket = localSocket ?? {
+    id: socketId,
+    data,
+    join: (room) => io.in(socketId).socketsJoin(room),
+    to: (room) => io.to(room).except(socketId),
+    emit: (event, ...args) => io.to(socketId).emit(event, ...args),
+  }
+  const callbacks = new Map<Event, (..._args: never[]) => unknown>()
+  const disconnect = bindGameHandlers(io, socket, (event, handler) => {
+    callbacks.set(event, handler)
+  })
+
+  if (command.event === "disconnect") {
+    await disconnect(command.reason, command.gameId)
+  } else {
+    await callbacks.get(command.event)?.(...(command.args as never[]))
+  }
+
+  if (
+    command.event === EVENTS.MANAGER.KICK_PLAYER ||
+    command.event === EVENTS.PLAYER.LEAVE
+  ) {
+    await cloud?.prunePlayers(game)
+  }
+
+  return {
+    joined:
+      game.manager.id === socketId ||
+      game.players.some(({ id }) => id === socketId),
+  }
+}
+
 const runCommand = (io: Server, command: Command, localSocket?: GameSocket) => {
   const previous = commands.get(command.gameId) ?? Promise.resolve()
   const work = previous
-    .then(async (): Promise<Reply> => {
-      const game = Registry.getInstance().getGameById(command.gameId)
-
-      if (!game) {
-        return "missing"
-      }
-
-      await game.assertOwner()
-
-      if (command.event === "settings") {
-        if (game.manager.clientId !== command.clientId) {
-          return "missing"
-        }
-
-        const previousSettings = game.settings
-
-        if (!game.updateSettings(command.settings)) {
-          return "started"
-        }
-
-        try {
-          await cloud?.saveLobby(game)
-        } catch (error) {
-          game.updateSettings(previousSettings)
-          throw error
-        }
-
-        return { settings: game.settings }
-      }
-
-      const { socketId, data } = command
-      const socket: GameSocket = localSocket ?? {
-        id: socketId,
-        data,
-        join: (room) => io.in(socketId).socketsJoin(room),
-        to: (room) => io.to(room).except(socketId),
-        emit: (event, ...args) => io.to(socketId).emit(event, ...args),
-      }
-      const callbacks = new Map<Event, (..._args: never[]) => unknown>()
-      const disconnect = bindGameHandlers(io, socket, (event, handler) => {
-        callbacks.set(event, handler)
-      })
-
-      if (command.event === "disconnect") {
-        await disconnect(command.reason, command.gameId)
-      } else {
-        await callbacks.get(command.event)?.(...(command.args as never[]))
-      }
-
-      if (
-        command.event === EVENTS.MANAGER.KICK_PLAYER ||
-        command.event === EVENTS.PLAYER.LEAVE
-      ) {
-        await cloud?.prunePlayers(game)
-      }
-
-      return {
-        joined:
-          game.manager.id === socketId ||
-          game.players.some(({ id }) => id === socketId),
-      }
-    })
+    .then(() => executeCommand(io, command, localSocket))
     .catch((error: unknown): Reply => {
       console.error(`Room command ${command.event} failed:`, error)
 
       return "failed"
     })
-  commands.set(command.gameId, work)
-  void work.then(() => {
-    if (commands.get(command.gameId) === work) {
-      commands.delete(command.gameId)
-    }
-  })
+
+  if (!isConcurrentPlayerCommand(command)) {
+    commands.set(command.gameId, work)
+    void work.then(() => {
+      if (commands.get(command.gameId) === work) {
+        commands.delete(command.gameId)
+      }
+    })
+  }
 
   return work
 }

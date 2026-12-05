@@ -1,7 +1,13 @@
 import { defineConfig } from "oxlint"
 
 export default defineConfig({
-  ignorePatterns: ["**/node_modules/**", ".corepack/**", ".pnpm-store/**"],
+  ignorePatterns: [
+    "**/node_modules/**",
+    ".corepack/**",
+    ".pnpm-store/**",
+    ".tools/**",
+    "role-d/build/**",
+  ],
   env: {
     browser: true,
     builtin: true,
@@ -15,7 +21,11 @@ export default defineConfig({
   plugins: ["typescript"],
   overrides: [
     {
-      files: ["packages/streaming/**/*.mjs", "role-d/lambda/**/*.mjs"],
+      files: ["packages/streaming/**/*.mjs", "role-d/**/*.{js,mjs}"],
+      globals: {
+        __ENV: "readonly",
+        __VU: "readonly",
+      },
       rules: {
         "@stylistic/padding-line-between-statements": "off",
         "init-declarations": "off",
@@ -32,7 +42,9 @@ export default defineConfig({
         "typescript/no-unsafe-member-access": "off",
         "typescript/no-unsafe-return": "off",
         "typescript/no-unnecessary-condition": "off",
+        "typescript/prefer-nullish-coalescing": "off",
         "typescript/require-await": "off",
+        "typescript/use-unknown-in-catch-callback-variable": "off",
       },
     },
     {
