@@ -30,13 +30,13 @@
   },
   "devDependencies": {
     "@stylistic/eslint-plugin": "latest",
-    "@vitest/coverage-v8": "^5.1.1",
+    "@vitest/coverage-v8": "^5.1.2",
     "dotenv-cli": "^11.1.0",
     "oxlint": "latest",
-    "oxlint-tsgolint": "^7.0.2008",
+    "oxlint-tsgolint": "^7.0.2009",
     "prettier": "^3.10.1",
     "prettier-plugin-tailwindcss": "^0.8.1",
     "typescript": "catalog:",
-    "vitest": "^5.1.1"
+    "vitest": "^5.1.2"
   }
 }
