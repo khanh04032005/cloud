@@ -1,4 +1,5 @@
 import {
+  createDefaultGameSettings,
   EVENTS,
   NO_TIME_LIMIT,
   QUESTION_TYPES,
@@ -13,6 +14,7 @@ import {
   getResultsMeta,
 } from "@razzia/socket/services/config"
 import Game from "@razzia/socket/services/game"
+import type { RecoveredRoom } from "@razzia/socket/services/game/recovery-state"
 import { createFakeIo } from "@razzia/socket/test/fake-io"
 import {
   createEstimationQuestion,
@@ -666,5 +668,79 @@ describe("manager grace period", () => {
     await vi.advanceTimersByTimeAsync(GRACE_MS)
 
     expect(onTimeout).not.toHaveBeenCalled()
+  })
+})
+
+describe("room recovery", () => {
+  // Regression: the 08/12 demo deleted the lease owner after question 2 had
+  // closed. The new owner kept question 2's answers, so question 3 closed the
+  // moment it opened and every answer to it was refused.
+  it("opens the next question for answers after recovering a closed round", async () => {
+    const quizz = createQuizz([
+      createQuestion({ solutions: [0] }),
+      createQuestion({ solutions: [1] }),
+      createQuestion({ solutions: [2] }),
+    ])
+    const members = ["alice", "bob"].map((id) => ({
+      id,
+      clientId: id,
+      connected: true,
+      username: id,
+      points: 1,
+      streak: 1,
+    }))
+    const recovered: RecoveredRoom = {
+      id: "room-1",
+      invite_code: "123456",
+      host_client_id: MANAGER,
+      subject: quizz.subject,
+      settings: createDefaultGameSettings(),
+      locked: false,
+      status: "running",
+      current_position: 2,
+      runtime: null,
+      host_state: { name: STATUS.SHOW_LEADERBOARD, data: {} as never },
+      host_state_position: 2,
+      stage_deadline: null,
+      auto_advance_at: null,
+      manager_socket_id: MANAGER,
+      manager_connected: true,
+      quiz: quizz,
+      lease: undefined as never,
+      members,
+      history: [],
+      round_status: "closed",
+      closes_at: new Date(),
+      answers: members.map((player) => ({
+        playerId: player.id,
+        answerIds: [1],
+        points: 1,
+      })),
+    }
+    const fake = createFakeIo()
+    const game = new Game(fake.io, MANAGER, recovered)
+
+    game.resume(recovered)
+    game.advance()
+    await vi.advanceTimersByTimeAsync(NEXT_QUESTION_DELAY_MS + 3000)
+
+    expect(fake.lastStatus(game.gameId)?.name).toBe(STATUS.SELECT_ANSWER)
+
+    await vi.advanceTimersByTimeAsync(TICK_MS)
+
+    expect(fake.lastStatus("alice")?.name).not.toBe(STATUS.SHOW_RESULT)
+
+    game.selectAnswer(fake.createSocket("alice"), [2])
+    game.selectAnswer(fake.createSocket("bob"), [0])
+    await vi.advanceTimersByTimeAsync(TICK_MS)
+
+    expect(fake.lastStatus("alice")).toMatchObject({
+      name: STATUS.SHOW_RESULT,
+      data: { correct: true },
+    })
+    expect(fake.lastStatus("bob")).toMatchObject({
+      name: STATUS.SHOW_RESULT,
+      data: { correct: false },
+    })
   })
 })

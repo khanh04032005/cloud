@@ -433,6 +433,7 @@ export class RoundManager {
     }
 
     this.currentStep = -1
+    this.playersAnswers = []
     this.opts.onNewQuestion()
     this.opts.io.to(this.opts.gameId).emit(EVENTS.GAME.UPDATE_QUESTION, {
       current: this.position,
@@ -554,7 +555,10 @@ export class RoundManager {
     this.started = snapshot.status === "running"
 
     this.questionsHistory = snapshot.history
-    this.playersAnswers = snapshot.answers
+    // Answers only belong to a round that is still open. After a closed
+    // round they are stale and would end the next question at once.
+    this.playersAnswers =
+      snapshot.round_status === "open" ? snapshot.answers : []
     this.leaderboard = snapshot.members.map((player) => ({ ...player }))
     this.currentStep = -1
     this.processing = false
