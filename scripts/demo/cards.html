@@ -1,0 +1,142 @@
+<!DOCTYPE html>
+<html lang="vi" translate="no">
+<head>
+<meta charset="utf-8">
+<meta name="google" content="notranslate">
+<title>Razzia demo cards</title>
+<style>
+  :root { --bg: #0f172a; --fg: #e2e8f0; --muted: #94a3b8; --accent: #f59e0b; --ok: #34d399; --bad: #f87171; }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; height: 100%; background: var(--bg); color: var(--fg);
+    font-family: "Noto Sans", "Inter", system-ui, sans-serif; overflow: hidden; }
+  .card { display: none; height: 100vh; padding: 90px 140px; flex-direction: column; justify-content: center; }
+  .card.on { display: flex; animation: fade .5s ease; }
+  @keyframes fade { from { opacity: 0 } to { opacity: 1 } }
+  h1 { font-size: 64px; line-height: 1.2; margin: 0 0 32px; }
+  h2 { font-size: 52px; margin: 0 0 28px; }
+  .kicker { color: var(--accent); font-size: 28px; letter-spacing: 2px; text-transform: uppercase; margin-bottom: 18px; }
+  .sub { color: var(--muted); font-size: 30px; line-height: 1.6; }
+  ol, ul { font-size: 34px; line-height: 1.6; margin: 0; padding-left: 44px; }
+  li { margin-bottom: 18px; }
+  li.step { opacity: 0; transition: opacity .6s; }
+  li.step.show { opacity: 1; }
+  b { color: var(--accent); }
+  table { border-collapse: collapse; font-size: 28px; width: 100%; }
+  th, td { border-bottom: 1px solid #334155; padding: 16px 18px; text-align: left; vertical-align: top; }
+  th { color: var(--muted); font-weight: 600; }
+  td.bad { color: var(--bad); } td.ok { color: var(--ok); }
+  .note { color: var(--muted); font-size: 22px; margin-top: 26px; }
+  .tags { display: flex; gap: 14px; margin-top: 26px; flex-wrap: wrap; }
+  .tag { border: 2px solid var(--accent); color: var(--accent); border-radius: 999px; padding: 6px 20px; font-size: 26px; }
+  img.full { max-height: 820px; max-width: 100%; object-fit: contain; align-self: center; border-radius: 10px; }
+</style>
+</head>
+<body>
+
+<section class="card" id="title">
+  <div class="kicker">Điện toán đám mây · CO3141 · Nhóm 07 · L01</div>
+  <h1>Xây dựng và triển khai hệ thống Live Quiz<br>phân tán trên AWS (Razzia)</h1>
+  <div class="sub">Video demo trên cụm EKS thật tại Sydney (ap-southeast-2) · quay ngày <span id="today"></span></div>
+</section>
+
+<section class="card" id="problem">
+  <div class="kicker">Cảnh 1 · Bài toán</div>
+  <h2>Từ một tiến trình sang hệ phân tán</h2>
+  <ol>
+    <li class="step">Razzia gốc giữ toàn bộ trạng thái trong RAM của <b>1 tiến trình</b>, lưu đề ra file <code>./config</code>.</li>
+    <li class="step">Đo E01: <b>500 người là sập</b>; nộp dồn cuối câu đẩy p95 lên 2,46 s.</li>
+    <li class="step">Mục tiêu: nhiều replica, <b>pod chết không mất ván</b>, 1 điểm mỗi câu đúng, chạy trên AWS.</li>
+  </ol>
+</section>
+
+<section class="card" id="s2">
+  <div class="kicker">Cảnh 2</div>
+  <h2>Hạ tầng đang chạy trên AWS</h2>
+  <div class="sub">EKS 3 node trên 2 AZ, VPC CNI, ALB, HPA, PDB, Terraform và Helm</div>
+  <div class="tags"><span class="tag">Vai trò C</span><span class="tag">Hypervisor</span><span class="tag">Container &amp; Kubernetes</span><span class="tag">Networking</span><span class="tag">IaC</span></div>
+</section>
+
+<section class="card" id="s3">
+  <div class="kicker">Cảnh 3</div>
+  <h2>FaaS: upload đề lên S3, Lambda tự nạp vào RDS</h2>
+  <div class="sub">S3 event → Lambda trong VPC → PostgreSQL (RDS) → trang Manager</div>
+  <div class="tags"><span class="tag">Vai trò D</span><span class="tag">FaaS</span><span class="tag">Storage</span></div>
+</section>
+
+<section class="card" id="s4">
+  <div class="kicker">Cảnh 4 · cảnh chính</div>
+  <h2>Chơi thật, rồi xóa pod đang điều phối phòng</h2>
+  <div class="sub">Trái trên: host · Trái dưới: 1 người chơi thật · Phải: terminal<br>30 người chơi giả bằng k6 vào cùng phòng</div>
+  <div class="tags"><span class="tag">Vai trò A + C</span><span class="tag">Fault tolerance</span><span class="tag">Redis lease + fencing Postgres</span></div>
+</section>
+
+<section class="card" id="s5">
+  <div class="kicker">Cảnh 5</div>
+  <h2>Kafka, kiểm toán điểm và xuất kết quả</h2>
+  <div class="sub">Outbox → Kafka → score/stats worker · score_audit · Lambda export ra S3</div>
+  <div class="tags"><span class="tag">Vai trò B + D</span><span class="tag">Data streaming</span><span class="tag">FaaS</span></div>
+</section>
+
+<section class="card" id="s6">
+  <div class="kicker">Cảnh 6</div>
+  <h2>Giám sát và co giãn</h2>
+  <div class="sub">Grafana (Prometheus) của chính ván vừa chơi, rồi số liệu đã đo</div>
+  <div class="tags"><span class="tag">Vai trò C + D</span><span class="tag">Elasticity</span><span class="tag">Monitoring</span></div>
+</section>
+
+<section class="card" id="compare">
+  <div class="kicker">Cảnh 6 · So sánh trước / sau</div>
+  <table>
+    <tr><th></th><th>Razzia gốc (E01, local)</th><th>Razzia trên EKS</th></tr>
+    <tr><td>500 người, 1 phòng</td><td class="bad">Sập (giới hạn 1024 kết nối nginx)</td><td class="ok">4.000/4.000 đáp án, ACK p95 150 ms</td></tr>
+    <tr><td>1.000 người, 1 phòng</td><td class="bad">Không chạy được</td><td class="ok">8.000/8.000 đáp án, ACK p95 355 ms</td></tr>
+    <tr><td>Xóa pod giữa ván</td><td class="bad">Mất trắng ván chơi</td><td class="ok">Pod khác giành lease, không mất đáp án</td></tr>
+    <tr><td>Co giãn</td><td class="bad">1 tiến trình cố định</td><td class="ok">HPA 2→6 pod sau 22,9 s · node mới Ready sau 68 s</td></tr>
+    <tr><td>Kiểm toán điểm</td><td>Không có</td><td class="ok">score_audit = 0 trên 43.022 đáp án / 63 phòng</td></tr>
+  </table>
+  <div class="note">Số liệu HPA/CA và 1.000 người lấy từ 12 lượt đo trước đó (EXPERIMENTS.md), không quay trực tiếp. E01 chạy local nên hai cột chưa cùng phần cứng.</div>
+</section>
+
+<section class="card" id="cost">
+  <div class="kicker">Cảnh 7 · Chi phí thực theo dịch vụ (AWS Cost Explorer)</div>
+  <img class="full" src="cost-chart.png" alt="" style="background:#fff;padding:16px">
+  <div class="note">Tổng 105,60 USD (20/11 – 07/12). Cấu hình nhỏ ≈ 5,3 USD/ngày; cấu hình đầy đủ từ 05/12 (thêm node, HPA, CA, Container Insights) ≈ 14 USD/ngày.</div>
+</section>
+
+<section class="card" id="limits">
+  <div class="kicker">Cảnh 7 · Giới hạn còn lại</div>
+  <h2>Những điều nhóm chưa giải quyết</h2>
+  <ul>
+    <li>Xóa pod vẫn làm người chơi rớt kết nối vài giây (reconnect p95 5,4 s ở lượt 50 người).</li>
+    <li>Kafka 1 broker, RDS và Redis 1 AZ: vẫn còn điểm lỗi đơn.</li>
+    <li>So sánh với E01 chưa cùng phần cứng; E02 (bản gốc trên EC2) chưa chạy.</li>
+    <li>Container Insights đắt ngang phần tính toán: cần tắt khi không đo.</li>
+  </ul>
+</section>
+
+<section class="card" id="end">
+  <div class="kicker">Cảm ơn thầy đã theo dõi</div>
+  <h2>Nhóm 07 · L01</h2>
+  <table style="width:auto">
+    <tr><td>Huỳnh Minh Triết</td><td>2353213</td></tr>
+    <tr><td>Nguyễn Gia Khánh</td><td>2311514</td></tr>
+    <tr><td>Nguyễn Trần Đức Duy Khoa</td><td>2311628</td></tr>
+    <tr><td>Nguyễn Ngọc Phú</td><td>2212588</td></tr>
+  </table>
+  <div class="sub" style="margin-top:30px">Mã nguồn: github.com/khanh04032005/cloud · GVHD: Nguyễn Quang Hùng</div>
+</section>
+
+<script>
+  document.getElementById("today").textContent = new Date().toLocaleDateString("vi-VN")
+  window.show = (id) => {
+    document.querySelectorAll(".card").forEach((c) => c.classList.toggle("on", c.id === id))
+    document.querySelectorAll(`#${id} li.step`).forEach((li) => li.classList.remove("show"))
+  }
+  window.step = (id, n) => {
+    const items = document.querySelectorAll(`#${id} li.step`)
+    if (items[n]) items[n].classList.add("show")
+  }
+  show(location.hash.slice(1) || "title")
+</script>
+</body>
+</html>

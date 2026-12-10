@@ -244,3 +244,13 @@
 - **Kiểm toán toàn cục & Thu hồi tài nguyên:**
   - Truy vấn tổng kết sau toàn bộ **54 phòng** trên RDS ghi nhận **42.602 đáp án** (`5.973` dòng `results`), phân phối trên 3 partition Kafka lần lượt **`17.613` / `9.856` / `15.133`** bản tin, **`score_audit` toàn cục = `0` dòng sai lệch**.
   - Sau khi tải `4-autoscale` kết thúc, HPA tự hạ `razzia-socket` từ `6 → 2` replica và Cluster Autoscaler tự thu hồi các node Spot dư về trạng thái ổn định. Máy EC2 phát tải tạm thời `i-0fecb64a5d73c25b3` và SG `sg-09e19cae727467d43` đã được xóa sạch ngay sau khi lưu kết quả; ảnh chụp trực tiếp dashboard Grafana lưu tại `docs/assets/grafana-live-load.png`.
+
+### E15: Đo lại failover và chụp hình cho báo cáo, 08/12/2026
+
+- **Cấu hình:** EKS Sydney, 2 replica socket (`4wgbt` ở `ip-10-0-10-18`, `69vp6` ở `ip-10-0-10-19`, cùng AZ 2a), 50 người 1 phòng, quiz 8 câu, `random`, k6 chạy từ máy cá nhân ở Việt Nam qua ALB. Timeline 2 pod + `owner_epoch` trong RDS ghi mỗi ~4–8 s: `role-d/experiments/eks-failover-20261208.csv`.
+- **Kết quả:** `kubectl delete pod --force` pod giữ lease ở +57,4 s (lease còn 8,2 s, epoch 1). Đến +67,8 s `69vp6` giữ lease, `owner_epoch=2`, `razzia_rooms_recovered_total=1`, kết nối 27 → 51. Pod thay thế `2zbwq` lên ở AZ 2b. 400/400 đáp án accepted, ACK p50/p95 190/234 ms, reconnect p95 5,4 s (24 lượt), `http_req_failed` 10,2% trong lúc xóa pod, `player_failures=0`. RDS 400 answer = 400 published = 400 score processed; `score_audit` phòng = 0.
+- **Lambda:** upload `imports/fig6-20261208.json` 2 lần cùng ETag: lần 1 cold start 859 ms (init 467 ms), lần 2 warm 189 ms, RDS chỉ 1 dòng `quiz_imports`. Export phòng failover: 50 người, 400 đáp án, `mismatches=0`.
+- **Audit toàn cục sau E15:** 43.022 answers = published = score processed = stats processed, 63 phòng, 0 sai lệch.
+- **Không hợp lệ:** 200 người/4 phòng (2 lần) và 100 người/2 phòng từ máy cá nhân. 5–40% `POST /api/auth/session` lỗi `dial: i/o timeout` khi k6 mở kết nối đồng loạt, host chờ đủ `WAIT_MS=300000` rồi mới bắt đầu, đúng lúc socket k6 hết `SOCKET_MS`, chỉ 10 ACK mỗi lượt. Cả 2 IP ALB trả 200 khi kiểm tra riêng, 150 curl song song đều 200. Đo tải lớn phải dùng loadgen trong Sydney như E04–E14.
+- **Chi phí (Cost Explorer, Usage, trước credit):** 20/11–07/12 tổng 105,60 USD; ~5,3 USD/ngày đến 04/12, ~14,4–14,7 USD/ngày từ 05/12 (EC2 ~4,6, CloudWatch + X-Ray ~4,5–5). Tag `RunId` chưa bật cost allocation nên không tách theo RunId được.
+- **Hình:** `docs/assets/report/` (Hình 4, 6, 9, 10, 11). Grafana có thêm dashboard `razzia-fig10` dùng cho Hình 10.

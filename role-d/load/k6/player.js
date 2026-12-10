@@ -65,7 +65,7 @@ function buildOptions() {
           executor: "per-vu-iterations",
           vus: SMOKE_VUS,
           iterations: 1,
-          maxDuration: "3m",
+          maxDuration: __ENV.MAX_DURATION || "3m",
         },
       },
       summaryTrendStats: stats,

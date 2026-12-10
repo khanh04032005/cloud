@@ -1,0 +1,102 @@
+{
+  "gameMode": "quiz",
+  "subject": "Demo CO3141 - Điện toán đám mây",
+  "questions": [
+    {
+      "type": "single",
+      "question": "AWS Lambda thuộc mô hình dịch vụ nào?",
+      "answers": [
+        "IaaS",
+        "PaaS",
+        "FaaS",
+        "SaaS"
+      ],
+      "solutions": [
+        2
+      ],
+      "cooldown": 3,
+      "time": 20,
+      "maxPoints": 1
+    },
+    {
+      "type": "single",
+      "question": "Thành phần nào tự tăng số pod khi CPU vượt ngưỡng?",
+      "answers": [
+        "PodDisruptionBudget",
+        "HorizontalPodAutoscaler",
+        "Ingress",
+        "ConfigMap"
+      ],
+      "solutions": [
+        1
+      ],
+      "cooldown": 3,
+      "time": 60,
+      "maxPoints": 1
+    },
+    {
+      "type": "single",
+      "question": "EC2 thế hệ mới chạy trên hypervisor nào?",
+      "answers": [
+        "Xen",
+        "Nitro (KVM)",
+        "VirtualBox",
+        "Hyper-V"
+      ],
+      "solutions": [
+        1
+      ],
+      "cooldown": 3,
+      "time": 20,
+      "maxPoints": 1
+    },
+    {
+      "type": "single",
+      "question": "Công cụ nào khai báo hạ tầng AWS dưới dạng mã trong dự án?",
+      "answers": [
+        "Terraform",
+        "Grafana",
+        "k6",
+        "Kafka"
+      ],
+      "solutions": [
+        0
+      ],
+      "cooldown": 3,
+      "time": 20,
+      "maxPoints": 1
+    },
+    {
+      "type": "single",
+      "question": "Kafka đảm bảo kiểu giao nhận nào khi kết hợp outbox?",
+      "answers": [
+        "At-most-once",
+        "At-least-once",
+        "Không đảm bảo",
+        "Chỉ trong RAM"
+      ],
+      "solutions": [
+        1
+      ],
+      "cooldown": 3,
+      "time": 20,
+      "maxPoints": 1
+    },
+    {
+      "type": "single",
+      "question": "Lớp lưu trữ S3 rẻ nhất cho dữ liệu lưu lâu dài?",
+      "answers": [
+        "STANDARD",
+        "STANDARD_IA",
+        "GLACIER",
+        "EBS gp3"
+      ],
+      "solutions": [
+        2
+      ],
+      "cooldown": 3,
+      "time": 20,
+      "maxPoints": 1
+    }
+  ]
+}
