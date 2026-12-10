@@ -218,7 +218,7 @@
       </div>
       <div class="speech">
         <p>"Em chào thầy và các bạn. Chắc lớp mình ai cũng từng chơi những buổi quiz trực tuyến kiểu Kahoot trên giảng đường rồi đúng không ạ? <span class="pause">ngừng 1s</span> Cảm giác cả trăm người cùng bấm đáp án trong vài giây cuối rất thú vị — nhưng đằng sau nó lại là một bài toán chịu tải không hề đơn giản."</p>
-        <p>"Hôm nay nhóm em xin giới thiệu <strong>Razzia Cloud</strong> — hệ thống Live Quiz phân tán mà nhóm đã thiết kế và chạy thật trên AWS Sydney. Điểm nhóm tự hào nhất là hệ thống chịu được <strong>1.000 người chơi cùng lúc trong 1 phòng</strong>, xử lý hơn <strong>42.000 đáp án với 0% sai lệch điểm</strong>, mà chi phí chỉ khoảng <strong>0,22 đô mỗi giờ</strong>."</p>
+        <p>"Hôm nay nhóm em xin giới thiệu <strong>Razzia Cloud</strong> — hệ thống Live Quiz phân tán mà nhóm đã thiết kế và chạy thật trên AWS Sydney. Điểm nhóm tự hào nhất là hệ thống chịu được <strong>1.000 người chơi cùng lúc trong 1 phòng</strong>, xử lý hơn <strong>42.000 đáp án với 0% sai lệch điểm</strong>, và toàn bộ đồ án tốn khoảng <strong>105 đô tiền AWS</strong>."</p>
       </div>
       <div class="cues">
         <div class="cue"><b>Giọng điệu &amp; cử chỉ</b>Nhìn thẳng lớp khi hỏi câu đầu cho tự nhiên, rồi mới lia tay qua 4 ô số liệu trên slide.</div>
@@ -278,10 +278,10 @@
       </div>
       <div class="speech">
         <p>"Khi chạy nhiều server song song, có một bài toán rất dễ chết: làm sao để không có hai pod cùng điều khiển một phòng một lúc? <span class="pause">chỉ bên trái</span> Nhóm dùng cơ chế <strong>Lease và Epoch Fencing</strong>. Mỗi phòng chỉ có đúng một pod giữ khóa 9 giây trên Redis, kèm số thứ tự <code>epoch</code> tăng dần trong DB. Nếu pod cũ bị treo rồi bất ngờ tỉnh lại với <code>epoch</code> cũ, Postgres chặn thẳng tay ngay lập tức."</p>
-        <p>"Lúc đầu đo thử, một phòng 100 người bị chậm tới gần <strong>18 giây</strong> vì mọi đáp án phải xếp hàng chờ khóa bảng. Sau khi nhóm đổi sang khóa chia sẻ <strong><code>FOR SHARE</code></strong>, gộp ghi cuối câu bằng <strong><code>UNNEST</code></strong> và gom nhịp gửi bảng điểm, độ trễ tụt thẳng từ <strong>17.980ms xuống chỉ còn 20ms</strong> — mở đường lên mốc 1.000 người/phòng."</p>
+        <p>"Lần đo đầu tiên trên EKS, với 1 node t3.small và 1 pod, phòng 100 người chỉ nhận được 579 trên 800 đáp án, p95 gần <strong>18 giây</strong>, vì mọi đáp án phải xếp hàng chờ khóa hàng phòng. Nhóm đổi sang khóa chia sẻ <strong><code>FOR SHARE</code></strong>, gộp ghi cuối câu bằng <strong><code>UNNEST</code></strong> và gom nhịp gửi bảng điểm; cùng với việc chuyển sang node m7i-flex và đặt máy phát tải ở Sydney, lần đo lại nhận đủ <strong>800/800 với p95 20ms</strong> — mở đường lên mốc 1.000 người/phòng. Con số này không phải chỉ do code, vì phần cứng và nơi đo cũng đổi."</p>
       </div>
       <div class="cues">
-        <div class="cue"><b>Chỉ màn hình</b>Nhấn mạnh con số <code>17,980ms → 20ms</code> bên ô đen — tương phản rất mạnh, thầy rất thích chi tiết tối ưu thật này.</div>
+        <div class="cue"><b>Chỉ màn hình</b>Chỉ con số <code>17,980ms → 20ms</code> bên ô đen, rồi nói rõ hai lần đo khác cả phần cứng lẫn nơi đo — nói trước để thầy không bắt lỗi so sánh.</div>
         <div class="cue"><b>Lưu ý</b>Không cần giải thích cú pháp SQL, chỉ nói ngắn gọn tên 3 kỹ thuật.</div>
       </div>
     </article>
@@ -329,8 +329,8 @@
         <div class="badges"><span class="b-role">Người 2</span><span class="b-time">~40 giây</span></div>
       </div>
       <div class="speech">
-        <p>"Xuống sâu hơn ở tầng máy ảo, toàn bộ EC2 nhóm dùng đều chạy trên nền ảo hóa <strong>AWS Nitro</strong> — nhóm đã vào hẳn kernel của node để kiểm tra, thấy đĩa EBS chạy trực tiếp qua <strong>NVMe</strong> và card mạng <strong>ENA</strong>."</p>
-        <p>"Một phát hiện khá hay khi làm thật là sự khác biệt giữa <code>t3.small</code> và <code>m7i-flex</code>. <span class="pause">chỉ hai số 11 và 29</span> <code>t3.small</code> Spot siêu rẻ chỉ hơn 1 xu một giờ, nhưng bị dính giới hạn CPU Credit và chỉ nhét được tối đa <strong>11 pod</strong> vì ít IP mạng. Khi cài thêm Grafana và bắn tải lớn là bị kẹt pod ngay. Đổi sang <code>m7i-flex</code> non-burstable thì lên được <strong>29 pod một node</strong> và giữ xung nhịp ổn định suốt bài đo."</p>
+        <p>"Xuống sâu hơn ở tầng máy ảo, toàn bộ EC2 nhóm dùng đều chạy trên nền ảo hóa <strong>AWS Nitro</strong> — nhóm kiểm tra bằng API <code>DescribeInstanceTypes</code> của AWS: hypervisor là Nitro, đĩa EBS chạy qua <strong>NVMe</strong> và card mạng <strong>ENA</strong>, đều là paravirtual."</p>
+        <p>"Một phát hiện khá hay khi làm thật là sự khác biệt giữa <code>t3.small</code> và <code>m7i-flex</code>. <span class="pause">chỉ hai số 11 và 29</span> <code>t3.small</code> Spot siêu rẻ chỉ hơn 1 xu một giờ, nhưng có hai giới hạn: chỉ nhét được tối đa <strong>11 pod</strong> vì ít IP mạng, nên cài thêm Grafana là pod thứ 12 kẹt Pending; và chạy bằng CPU credit, tải lâu là bị bóp CPU. Đổi sang <code>m7i-flex</code> On-Demand, khoảng 12 xu một giờ, thì lên được <strong>29 pod một node</strong> và không còn phụ thuộc CPU credit."</p>
       </div>
       <div class="cues">
         <div class="cue"><b>Chỉ màn hình</b>Dừng nửa giây ở cặp số <code>11</code> vs <code>29 max pods</code> — đây là câu chuyện thực tế cực thuyết phục.</div>
@@ -360,7 +360,7 @@
       </div>
       <div class="speech">
         <p>"Toàn bộ <strong>110 tài nguyên AWS</strong> không bấm tay cái nào mà dựng bằng <strong>Terraform</strong>, chia 3 phần tách biệt: phần nền cố định giữ lại lâu dài, phần cụm EKS bật lên khi test rồi tắt đi cho đỡ tốn tiền, và phần Serverless đi riêng."</p>
-        <p>"Còn ở dải bên dưới là kết quả tự động co giãn khi nhóm bắn tải 500 người: chỉ sau <strong>22,9 giây</strong>, <strong>HPA</strong> tự nhân đôi lên 6 pod; đến giây thứ <strong>68</strong>, <strong>Cluster Autoscaler</strong> tự gọi thêm một máy ảo Spot mới vào cụm — tất cả đều có <strong>PDB</strong> bảo vệ và theo dõi trên Grafana, CloudWatch."</p>
+        <p>"Còn ở dải bên dưới là kết quả tự động co giãn khi nhóm bắn tải 500 người: chỉ sau <strong>22,9 giây</strong>, <strong>HPA</strong> tự tăng gấp ba, từ 2 lên 6 pod; đến giây thứ <strong>68</strong>, <strong>Cluster Autoscaler</strong> tự gọi thêm một máy ảo Spot mới vào cụm — tất cả đều có <strong>PDB</strong> bảo vệ và theo dõi trên Grafana, CloudWatch."</p>
       </div>
       <div class="cues">
         <div class="cue"><b>Chỉ màn hình</b>Lia tay theo 3 mốc dưới đáy: <code>0s → +22.9s → +68.0s</code>.</div>
@@ -479,26 +479,26 @@
       </div>
       <div class="speech">
         <p>"Chịu tải đều thì dễ, còn lúc 'có biến' giữa ván thi thì sao? Nhóm thử luôn 3 tình huống gắt nhất:"</p>
-        <p>"Đầu tiên, cho 500 người <strong>nộp dồn vào 1,5 giây cuối câu</strong> — Kafka lập tức đóng vai trò bộ đệm, lag vọt lên <strong>213 rồi xả sạch về 0</strong>, không mất đáp án nào. Thứ hai, đang thi được 35 giây thì nhóm <strong>xóa nóng luôn pod đang điều phối phòng</strong>: pod ở vùng còn lại lập tức giành quyền, người chơi tự nối lại sau <strong>1,42 giây</strong> và database giữ trọn <strong>800/800 đáp án</strong>. Cuối cùng, nhóm rút cạn hẳn một máy ảo bằng <code>kubectl drain</code> — nhờ <strong>PDB</strong> bảo vệ, ván thi vẫn về đích với 0 sai lệch điểm."</p>
+        <p>"Đầu tiên, cho 500 người <strong>nộp dồn vào 1,5 giây cuối câu</strong> — Kafka đóng vai trò bộ đệm, lag vọt lên <strong>213 rồi xả sạch về 0</strong>. Hệ thống nhận <strong>3.987 trên 4.000</strong> đáp án; 13 đáp án bị từ chối vì nộp sau khi câu đã đóng, đúng luật. Thứ hai, đang thi được 35 giây thì nhóm <strong>xóa nóng luôn pod đang điều phối phòng</strong>: người chơi tự nối lại sau <strong>1,42 giây</strong>, pod còn lại giành quyền phòng sau khoảng 10 giây khi lease 9 giây hết hạn, và database giữ trọn <strong>800/800 đáp án</strong>. Cuối cùng, nhóm rút hẳn một máy ảo bằng <code>kubectl drain</code> — nhờ <strong>PDB</strong> giữ lại ít nhất 1 pod, ván thi vẫn về đích với 0 sai lệch điểm, nhưng người chơi mất khoảng <strong>11 giây</strong> để nối lại. Đây là giới hạn nhóm ghi nhận thật."</p>
       </div>
       <div class="cues">
-        <div class="cue"><b>Chỉ màn hình</b>Đếm nhịp 1 – 2 – 3 qua ba con số lớn: <code>213 → 0</code> · <code>1.42s</code> · <code>PDB ≥ 1</code>.</div>
-        <div class="cue"><b>So sánh mạnh</b>Nhấn 1 câu: "Ở bản gốc, xóa container là mất trắng ván; ở đây người chơi chỉ chớp mắt 1,4 giây rồi thi tiếp."</div>
+        <div class="cue"><b>Chỉ màn hình</b>Đếm nhịp 1 – 2 – 3 qua ba con số lớn: <code>3.987/4.000</code> · <code>1.42s</code> · <code>11s</code>.</div>
+        <div class="cue"><b>So sánh mạnh</b>Nhấn 1 câu: "Ở bản gốc, xóa container là mất trắng ván; ở đây người chơi chỉ rớt khoảng 1,4 giây rồi thi tiếp, không mất đáp án."</div>
       </div>
     </article>
 
     <article class="card">
       <div class="card-top">
-        <div class="slide-ref"><span class="s-num">SLIDE 18</span><h3>Chi phí $0.22/h &amp; Live Demo</h3></div>
+        <div class="slide-ref"><span class="s-num">SLIDE 18</span><h3>Chi phí $0.22 → $0.60/h &amp; Video Demo</h3></div>
         <div class="badges"><span class="b-role">Người 4</span><span class="b-time">~35 giây</span></div>
       </div>
       <div class="speech">
-        <p>"Cuối cùng là câu hỏi ai làm cloud cũng quan tâm: <strong>hệ thống này tốn bao nhiêu tiền?</strong> Số liệu lấy thẳng từ AWS Cost Explorer cho thấy cả cụm chạy liên tục tốn <strong>0,221 đô mỗi giờ</strong> — tức khoảng <strong>5,3 đô một ngày</strong>, và hóa đơn thực trả là 0 đô nhờ Free Credit."</p>
-        <p>"Trong đó gần một nửa là tiền thuê EKS control plane. Nhờ thay NAT Gateway bằng <code>fck-nat</code>, dùng Spot Node và S3 Endpoint, nhóm đã cắt giảm được khoảng <strong>40% chi phí</strong>. Khi đưa ra thực tế sản xuất, nhóm sẽ nâng cấp thêm Amazon MSK đa AZ, RDS Multi-AZ và CloudFront HTTPS. Ngay sau đây nhóm xin thực hiện nhanh 4 bước Live Demo ạ."</p>
+        <p>"Cuối cùng là câu hỏi ai làm cloud cũng quan tâm: <strong>hệ thống này tốn bao nhiêu tiền?</strong> Số liệu lấy thẳng từ AWS Cost Explorer: từ 20/11 đến 07/12 tổng cộng <strong>105,6 đô</strong>. Cấu hình nhỏ ban đầu chỉ tốn <strong>0,22 đô mỗi giờ</strong>, khoảng 5,3 đô một ngày. Nhưng cấu hình dùng để đo tải — thêm node m7i, autoscaling và Container Insights — lên khoảng <strong>0,6 đô mỗi giờ, 14,5 đô một ngày</strong>, trong đó riêng phần giám sát managed đã khoảng 5 đô một ngày, đắt ngang tiền máy EC2."</p>
+        <p>"Ở cấu hình nhỏ, gần một nửa là tiền thuê EKS control plane. Nhờ thay NAT Gateway bằng <code>fck-nat</code>, dùng Spot Node và S3 Endpoint, nhóm đã cắt giảm được khoảng <strong>40% chi phí</strong>. Khi đưa ra thực tế sản xuất, nhóm sẽ nâng cấp thêm Amazon MSK đa AZ, RDS Multi-AZ và CloudFront HTTPS. Ngay sau đây mời thầy xem video demo nhóm quay trên cụm thật ạ."</p>
       </div>
       <div class="cues">
-        <div class="cue"><b>Chỉ màn hình</b>Chỉ vòng tròn <code>$0.221/giờ</code> bên trái và 4 ô Live Demo bên phải.</div>
-        <div class="cue"><b>Chuyển slide</b>Bấm sang Slide 19 sau khi demo (hoặc ngay để kết thúc phần slide trước khi mở terminal).</div>
+        <div class="cue"><b>Chỉ màn hình</b>Chỉ vòng tròn <code>$0.221/giờ</code> (cấu hình nhỏ), nhấn câu "0,6 đô khi đo tải", rồi chỉ 4 ô video bên phải. Lời thuyết minh video nằm ở <code>docs/THUYET_MINH_VIDEO.md</code>.</div>
+        <div class="cue"><b>Chuyển slide</b>Mở video (9 phút 26 giây), chiếu xong mới bấm sang Slide 19.</div>
       </div>
     </article>
 
@@ -532,29 +532,32 @@
 
       <div class="cmd-block">
         <div class="cmd-head"><span>Bước 0 · Kiểm tra cụm EKS &amp; ALB trước khi trình bày</span><button class="copy-btn" data-copy>Copy</button></div>
-        <pre>aws sts get-caller-identity --profile razzia
+        <pre># Bash (Linux/WSL). Nếu dùng profile riêng: export AWS_PROFILE=razzia
+aws sts get-caller-identity
 kubectl get nodes -L topology.kubernetes.io/zone,node.kubernetes.io/instance-type -o wide
 kubectl -n razzia get deploy,hpa,pdb,pods,svc,ingress -o wide
-curl.exe -i http://k8s-razzia-razzia-6bb74557b4-1561683743.ap-southeast-2.elb.amazonaws.com/health/ready</pre>
+curl -i http://k8s-razzia-razzia-6bb74557b4-1561683743.ap-southeast-2.elb.amazonaws.com/health/ready</pre>
       </div>
 
       <div class="cmd-block">
         <div class="cmd-head"><span>Bước 1 · Chứng minh Nitro, ENA &amp; NVMe</span><button class="copy-btn" data-copy>Copy</button></div>
-        <pre>aws ec2 describe-instance-types --region ap-southeast-2 --profile razzia --instance-types m7i-flex.large c7i-flex.large t3.small t4g.small --query "InstanceTypes[].{Type:InstanceType,Arch:ProcessorInfo.SupportedArchitectures[0],RAM_MiB:MemoryInfo.SizeInMiB,Hypervisor:Hypervisor,ENA:NetworkInfo.EnaSupport,NVMe:EbsInfo.NvmeSupport}" --output table</pre>
+        <pre>aws ec2 describe-instance-types --region ap-southeast-2 --instance-types m7i-flex.large c7i-flex.large t3.small t4g.small --query "InstanceTypes[].{Type:InstanceType,Arch:ProcessorInfo.SupportedArchitectures[0],RAM_MiB:MemoryInfo.SizeInMiB,Hypervisor:Hypervisor,ENA:NetworkInfo.EnaSupport,NVMe:EbsInfo.NvmeSupport}" --output table</pre>
       </div>
 
       <div class="cmd-block">
         <div class="cmd-head"><span>Bước 2 · Upload S3 kích hoạt Lambda Import &amp; xem Log</span><button class="copy-btn" data-copy>Copy</button></div>
-        <pre>aws s3 cp role-d/questions/p1-smoke.json s3://razzia-imports-f4c0/imports/demo-live.json --profile razzia
-aws logs tail /aws/lambda/razzia-import-questions-f4c0 --since 5m --region ap-southeast-2 --profile razzia</pre>
+        <pre>aws s3 cp role-d/questions/p1-smoke.json s3://razzia-imports-f4c0/imports/demo-live-$(date +%H%M).json
+aws logs tail /aws/lambda/razzia-import-questions-f4c0 --since 5m --region ap-southeast-2</pre>
       </div>
 
       <div class="cmd-block">
         <div class="cmd-head"><span>Bước 3 · Đọc Metrics 3 Worker Kafka &amp; Gọi Lambda Export CSV</span><button class="copy-btn" data-copy>Copy</button></div>
-        <pre>kubectl -n razzia exec deploy/razzia-publisher -- node -e "fetch('http://127.0.0.1:9101/metrics').then(r=&gt;r.text()).then(console.log)"
-kubectl -n razzia exec deploy/razzia-score -- node -e "fetch('http://127.0.0.1:9102/metrics').then(r=&gt;r.text()).then(console.log)"
-kubectl -n razzia exec deploy/razzia-stats -- node -e "fetch('http://127.0.0.1:9103/metrics').then(r=&gt;r.text()).then(console.log)"
-aws lambda invoke --region ap-southeast-2 --profile razzia --function-name razzia-export-results-f4c0 --cli-binary-format raw-in-base64-out --payload '{"roomId":"01a24183-21d2-74d0-bdc7-c1b61fe22fd8"}' .tools/export-out.json &amp;&amp; Get-Content .tools/export-out.json</pre>
+        <pre># Dùng wget: node -e bị OpenTelemetry in nhiễu kín màn hình
+source scripts/demo/lib.sh
+kafka-metrics
+# Phòng mới nhất (cần pod razzia-demo-psql, xem docs/DEMO_SCRIPT.md)
+ROOM=$(sql -Atc "select id from rooms order by created_at desc limit 1")
+aws lambda invoke --region ap-southeast-2 --function-name razzia-export-results-f4c0 --cli-binary-format raw-in-base64-out --payload "{\"roomId\":\"$ROOM\"}" /tmp/export-out.json &amp;&amp; cat /tmp/export-out.json</pre>
       </div>
 
       <div class="cmd-block">
@@ -609,13 +612,13 @@ aws lambda invoke --region ap-southeast-2 --profile razzia --function-name razzi
       <div class="qa-item">
         <span class="qa-role">NGƯỜI 4 · THỰC NGHIỆM</span>
         <div class="qa-q">7. Sao phải dựng thêm EC2 loadgen ở Sydney thay vì chạy k6 trên laptop?</div>
-        <div class="qa-a">"Có hai lý do ạ: một là từ Việt Nam sang Sydney mất sẵn ~250ms độ trễ mạng nên đo sẽ không thấy được độ trễ thật của server; hai là tách riêng máy phát tải để CPU của k6 không bị tranh chấp với hệ thống cần đo."</div>
+        <div class="qa-a">"Có hai lý do ạ: một là từ Việt Nam sang Sydney mất sẵn ~190ms độ trễ mạng nên đo sẽ không thấy được độ trễ thật của server; hai là tách riêng máy phát tải để CPU của k6 không bị tranh chấp với hệ thống cần đo."</div>
       </div>
 
       <div class="qa-item">
         <span class="qa-role">NGƯỜI 4 · THỰC NGHIỆM</span>
         <div class="qa-q">8. Khoản nào tốn tiền nhất và làm sao để demo xong không bị trừ tiền tiếp?</div>
-        <div class="qa-a">"Đắt nhất là EKS Control Plane cố định 0,10 đô/giờ (45% tổng hóa đơn). Demo xong nhóm chỉ cần chạy <code>terraform destroy</code> phần Serverless rồi chạy script <code>down.sh</code> xóa sạch ALB và cụm dev là chi phí duy trì về gần 0 đô/tháng ạ."</div>
+        <div class="qa-a">"Ở cấu hình nhỏ, đắt nhất là EKS Control Plane cố định 0,10 đô/giờ (45% hóa đơn); khi bật đủ autoscaling và Container Insights thì CloudWatch và EC2 vượt lên. Demo xong nhóm chỉ cần chạy <code>terraform destroy</code> phần Serverless rồi chạy script <code>down.sh</code> xóa sạch ALB và cụm dev là chi phí duy trì về gần 0 đô/tháng ạ."</div>
       </div>
     </div>
   </div>
