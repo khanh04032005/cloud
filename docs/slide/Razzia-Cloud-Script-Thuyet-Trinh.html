@@ -1,0 +1,655 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Razzia Cloud — Kịch Bản Thuyết Trình Tự Nhiên (4 Thành Viên · 19 Slides)</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@500;700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --bg: #FFFFFF;
+      --bg-2: #F6F6F6;
+      --ink: #0D0D0D;
+      --muted: #5F5F5F;
+      --line: #E2E2E2;
+      --sans: 'Plus Jakarta Sans', 'Segoe UI', system-ui, -apple-system, sans-serif;
+      --mono: 'JetBrains Mono', Consolas, monospace;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: var(--sans);
+      background: var(--bg-2);
+      color: var(--ink);
+      line-height: 1.65;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    .topbar {
+      position: sticky; top: 0; z-index: 30;
+      background: rgba(255,255,255,0.95);
+      backdrop-filter: blur(8px);
+      border-bottom: 1.5px solid var(--ink);
+      padding: 11px 24px;
+    }
+    .topbar-inner {
+      max-width: 1220px; margin: 0 auto;
+      display: flex; align-items: center; justify-content: space-between; gap: 10px;
+    }
+    .brand { display: flex; align-items: center; gap: 10px; font-weight: 800; font-size: 14.5px; }
+    .bmark { display: grid; grid-template-columns: 6px 6px; gap: 2px; }
+    .bmark i { display: block; width: 6px; height: 6px; border-radius: 1.5px; background: var(--ink); }
+    .bmark i:nth-child(2) { background: #888; }
+    .bmark i:nth-child(3) { background: #CCC; }
+
+    .tabs { display: flex; gap: 6px; flex-wrap: wrap; }
+    .tab {
+      background: #fff; color: var(--ink); border: 1.4px solid var(--line);
+      border-radius: 99px; padding: 5px 10px; font-family: inherit;
+      font-size: 11.5px; font-weight: 700; cursor: pointer; transition: all 0.15s ease;
+    }
+    .tab:hover { border-color: var(--ink); }
+    .tab.active { background: var(--ink); color: #fff; border-color: var(--ink); }
+
+    .print-btn {
+      background: var(--ink); color: #fff; border: none; border-radius: 99px;
+      padding: 6px 14px; font-family: inherit; font-size: 12px; font-weight: 700; cursor: pointer;
+    }
+
+    .wrap { max-width: 1020px; margin: 26px auto 72px; padding: 0 20px; }
+
+    .hero {
+      background: #fff; border: 1.8px solid var(--ink); border-radius: 20px;
+      padding: 26px 28px; margin-bottom: 24px;
+    }
+    .eyebrow { font-size: 11px; font-weight: 800; letter-spacing: 0.12em; color: var(--muted); text-transform: uppercase; margin-bottom: 6px; }
+    .hero h1 { font-size: 30px; font-weight: 800; letter-spacing: -0.03em; margin-bottom: 8px; }
+    .hero p { font-size: 14.5px; color: var(--muted); max-width: 780px; margin-bottom: 16px; }
+    .meta-4 { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; }
+    .m-box { background: var(--bg-2); border: 1.4px solid var(--ink); border-radius: 14px; padding: 12px 14px; }
+    .m-box.dark { background: var(--ink); color: #fff; }
+    .m-box b { display: block; font-size: 14px; font-weight: 800; }
+    .m-box span { font-size: 12px; opacity: 0.78; font-weight: 600; }
+
+    .sec-banner {
+      display: flex; align-items: center; justify-content: space-between;
+      margin: 34px 0 14px; padding: 14px 20px;
+      background: var(--ink); color: #fff; border-radius: 16px;
+    }
+    .sec-banner h2 { font-size: 18px; font-weight: 800; letter-spacing: -0.02em; }
+    .sec-banner span { font-family: var(--mono); font-size: 12px; opacity: 0.8; }
+
+    .card {
+      background: #fff; border: 1.6px solid var(--ink); border-radius: 18px;
+      padding: 22px 24px; margin-bottom: 16px;
+    }
+    .card-top {
+      display: flex; align-items: center; justify-content: space-between; gap: 12px;
+      padding-bottom: 12px; margin-bottom: 14px; border-bottom: 1px solid var(--line);
+      flex-wrap: wrap;
+    }
+    .slide-ref { display: flex; align-items: center; gap: 10px; }
+    .s-num {
+      font-family: var(--mono); font-size: 12px; font-weight: 800;
+      background: var(--ink); color: #fff; padding: 4px 10px; border-radius: 8px;
+    }
+    .card-top h3 { font-size: 17px; font-weight: 800; letter-spacing: -0.02em; }
+    .badges { display: flex; gap: 8px; align-items: center; }
+    .b-role, .b-time {
+      font-size: 11.5px; font-weight: 700; padding: 3px 10px; border-radius: 99px;
+      border: 1.2px solid var(--ink);
+    }
+    .b-time { font-family: var(--mono); background: var(--bg-2); border-color: var(--line); color: var(--muted); }
+
+    .speech {
+      font-size: 15.8px; line-height: 1.78; color: #161616;
+      background: #FAFAFA; border-left: 4px solid var(--ink);
+      padding: 16px 20px; border-radius: 0 12px 12px 0;
+      margin-bottom: 14px;
+    }
+    .speech p + p { margin-top: 11px; }
+    .speech strong { color: #000; font-weight: 800; }
+    .pause {
+      display: inline-block; font-family: var(--mono); font-size: 11px; font-weight: 700;
+      color: var(--muted); background: #EAEAEA; padding: 1px 7px; border-radius: 6px;
+      margin: 0 3px; vertical-align: 1px;
+    }
+
+    .cues { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+    .cue {
+      font-size: 12.8px; line-height: 1.5; padding: 10px 13px;
+      border-radius: 12px; border: 1px solid var(--line); background: #fff;
+    }
+    .cue b { display: block; font-size: 10.5px; text-transform: uppercase; letter-spacing: 0.08em; color: var(--muted); margin-bottom: 3px; }
+    .cue.handoff { background: var(--bg-2); border-color: var(--ink); }
+
+    .cmd-block {
+      background: #111; color: #F5F5F5; border-radius: 14px; padding: 14px 16px;
+      margin: 10px 0 14px;
+    }
+    .cmd-head {
+      display: flex; justify-content: space-between; align-items: center;
+      margin-bottom: 8px; font-size: 11.5px; color: #A3A3A3; font-weight: 700;
+    }
+    .copy-btn {
+      background: #2A2A2A; color: #fff; border: 1px solid #444; border-radius: 8px;
+      padding: 3px 10px; font-family: inherit; font-size: 11px; font-weight: 700; cursor: pointer;
+    }
+    .copy-btn:hover { background: #fff; color: #111; }
+    pre {
+      font-family: var(--mono); font-size: 12.2px; line-height: 1.58;
+      overflow-x: auto; white-space: pre-wrap; word-break: break-all;
+    }
+
+    .qa-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+    .qa-item {
+      background: #fff; border: 1.5px solid var(--ink); border-radius: 16px; padding: 16px 18px;
+    }
+    .qa-role {
+      display: inline-block; font-family: var(--mono); font-size: 10.5px; font-weight: 800;
+      background: var(--ink); color: #fff; padding: 2px 8px; border-radius: 6px; margin-bottom: 8px;
+    }
+    .qa-q { font-size: 14px; font-weight: 800; margin-bottom: 6px; }
+    .qa-a { font-size: 13.5px; color: #2A2A2A; line-height: 1.6; }
+
+    .hidden { display: none !important; }
+
+    @media (max-width: 780px) {
+      .meta-4, .cues, .qa-grid { grid-template-columns: 1fr; }
+    }
+    @media print {
+      body { background: #fff; }
+      .topbar, .copy-btn { display: none !important; }
+      .wrap { margin: 0; max-width: 100%; padding: 0; }
+      .card, .qa-item, .hero { break-inside: avoid; }
+    }
+  </style>
+</head>
+<body>
+
+<header class="topbar">
+  <div class="topbar-inner">
+    <div class="brand">
+      <span class="bmark"><i></i><i></i><i></i><i></i></span>
+      <span>Razzia Cloud · Kịch bản nói</span>
+    </div>
+    <nav class="tabs" id="tabs">
+      <button class="tab active" data-filter="all">Tất cả (19 slides)</button>
+      <button class="tab" data-filter="p1">Người 1 · Kiến trúc</button>
+      <button class="tab" data-filter="p2">Người 2 · Hạ tầng</button>
+      <button class="tab" data-filter="p3">Người 3 · Streaming</button>
+      <button class="tab" data-filter="p4">Người 4 · Thực nghiệm</button>
+      <button class="tab" data-filter="demo">Lệnh Demo &amp; Q&amp;A</button>
+    </nav>
+    <button class="print-btn" onclick="window.print()">In / Lưu PDF</button>
+  </div>
+</header>
+
+<div class="wrap">
+
+  <section class="hero">
+    <div class="eyebrow">VĂN PHONG NÓI TỰ NHIÊN · KHỚP 100% SLIDE RAZZIA-CLOUD-SLIDE-THUYET-TRINH.HTML</div>
+    <h1>Kịch bản Thuyết trình 4 Thành viên (10–12 phút)</h1>
+    <p>
+      Lời thoại được viết theo <strong>văn nói tự nhiên, câu ngắn, có nhịp nghỉ và câu dẫn chuyện</strong> — không đọc như báo cáo.
+      Mỗi thành viên chỉ cần bám đúng các <strong>từ in đậm</strong> và nói theo giọng của mình. Nhấn trực tiếp hai bên trái/phải của slide để chuyển trang.
+    </p>
+    <div class="meta-4">
+      <div class="m-box dark"><b>Người 1 · Kiến trúc</b><span>Slides 01 – 06 · ~3 phút</span></div>
+      <div class="m-box"><b>Người 2 · Hạ tầng</b><span>Slides 07 – 10 · ~3 phút</span></div>
+      <div class="m-box"><b>Người 3 · Streaming</b><span>Slides 11 – 14 · ~2.5 phút</span></div>
+      <div class="m-box"><b>Người 4 · Thực nghiệm</b><span>Slides 15 – 19 · ~3 phút</span></div>
+    </div>
+  </section>
+
+  <!-- ==================== PHẦN 1: NGƯỜI 1 · KIẾN TRÚC ==================== -->
+  <div class="group" data-group="p1">
+    <div class="sec-banner">
+      <h2>PHẦN 01 · NGƯỜI 1 — MỞ ĐẦU, KIẾN TRÚC &amp; BACKEND STATELESS</h2>
+      <span>Slides 01 – 06 · ~3 phút</span>
+    </div>
+
+    <article class="card">
+      <div class="card-top">
+        <div class="slide-ref"><span class="s-num">SLIDE 01</span><h3>Bìa — Razzia Cloud</h3></div>
+        <div class="badges"><span class="b-role">Người 1 · Mở đầu</span><span class="b-time">~25 giây</span></div>
+      </div>
+      <div class="speech">
+        <p>"Em chào thầy và các bạn. Chắc lớp mình ai cũng từng chơi những buổi quiz trực tuyến kiểu Kahoot trên giảng đường rồi đúng không ạ? <span class="pause">ngừng 1s</span> Cảm giác cả trăm người cùng bấm đáp án trong vài giây cuối rất thú vị — nhưng đằng sau nó lại là một bài toán chịu tải không hề đơn giản."</p>
+        <p>"Hôm nay nhóm em xin giới thiệu <strong>Razzia Cloud</strong> — hệ thống Live Quiz phân tán mà nhóm đã thiết kế và chạy thật trên AWS Sydney. Điểm nhóm tự hào nhất là hệ thống chịu được <strong>1.000 người chơi cùng lúc trong 1 phòng</strong>, xử lý hơn <strong>42.000 đáp án với 0% sai lệch điểm</strong>, mà chi phí chỉ khoảng <strong>0,22 đô mỗi giờ</strong>."</p>
+      </div>
+      <div class="cues">
+        <div class="cue"><b>Giọng điệu &amp; cử chỉ</b>Nhìn thẳng lớp khi hỏi câu đầu cho tự nhiên, rồi mới lia tay qua 4 ô số liệu trên slide.</div>
+        <div class="cue"><b>Nhịp chuyển</b>Nhấn bên phải slide sang Slide 02.</div>
+      </div>
+    </article>
+
+    <article class="card">
+      <div class="card-top">
+        <div class="slide-ref"><span class="s-num">SLIDE 02</span><h3>4 Trụ cột kiến trúc</h3></div>
+        <div class="badges"><span class="b-role">Người 1 · Dẫn mạch</span><span class="b-time">~20 giây</span></div>
+      </div>
+      <div class="speech">
+        <p>"Bài nói hôm nay của nhóm đi theo 4 phần ngắn gọn: Em là <strong>[Tên 1]</strong> sẽ mở đầu với bài toán và kiến trúc backend. Tiếp theo, <strong>[Tên 2]</strong> trình bày phần hạ tầng và mạng trên AWS. Sau đó <strong>[Tên 3]</strong> đi sâu vào luồng tính điểm Kafka. Cuối cùng <strong>[Tên 4]</strong> sẽ cho thầy và các bạn xem phần Serverless, kết quả đo tải thật và bài toán chi phí."</p>
+      </div>
+      <div class="cues">
+        <div class="cue"><b>Mẹo nói</b>Nói nhanh, gọn, tự nhiên — không cần đọc lại từng dòng chữ nhỏ trong 4 thẻ.</div>
+        <div class="cue"><b>Nhịp chuyển</b>Vào thẳng Slide 03.</div>
+      </div>
+    </article>
+
+    <article class="card">
+      <div class="card-top">
+        <div class="slide-ref"><span class="s-num">SLIDE 03</span><h3>Từ Monolith RAM sang Cloud-Native</h3></div>
+        <div class="badges"><span class="b-role">Người 1</span><span class="b-time">~35 giây</span></div>
+      </div>
+      <div class="speech">
+        <p>"Vậy bản Razzia gốc gặp vấn đề gì mà nhóm phải đập đi xây lại? <span class="pause">chỉ bên trái hình</span> Thầy và các bạn nhìn khối server bị nứt bên trái: ở bản gốc, toàn bộ phòng chơi, bộ đếm giờ và điểm số đều nằm trong <strong>RAM của đúng một container</strong>. Chỉ cần container đó sập giữa chừng là cả lớp mất trắng ván thi."</p>
+        <p>"Ngoài ra, đề thi lưu trên đĩa cục bộ nên không chia sẻ được, còn cách tính điểm cũ lại ưu tiên người bấm nhanh — mạng chậm là thiệt ngay. Vì vậy nhóm đổi hoàn toàn: đưa trạng thái ra <strong>RDS và Redis</strong>, tách riêng thành <strong>4 container</strong>, và đổi luật thành <strong>đúng một câu được đúng 1 điểm</strong>, bằng điểm thì đồng hạng."</p>
+      </div>
+      <div class="cues">
+        <div class="cue"><b>Chỉ màn hình</b>Tay chỉ từ server nứt bên trái kéo theo mũi tên sang 3 pod mây bên phải.</div>
+        <div class="cue"><b>Điểm nhấn</b>Câu "sập giữa chừng là mất trắng" tạo lý do cực rõ cho kiến trúc cloud.</div>
+      </div>
+    </article>
+
+    <article class="card">
+      <div class="card-top">
+        <div class="slide-ref"><span class="s-num">SLIDE 04</span><h3>Kiến trúc tổng thể Razzia Cloud</h3></div>
+        <div class="badges"><span class="b-role">Người 1</span><span class="b-time">~40 giây</span></div>
+      </div>
+      <div class="speech">
+        <p>"Đây là bức tranh tổng thể sau khi nhóm chuyển lên AWS. Người chơi kết nối bằng <strong>WebSocket</strong> qua <strong>AWS ALB</strong> đi vào cụm <strong>EKS</strong>: giao diện tĩnh vào <code>Web</code>, còn toàn bộ luồng thi đấu thời gian thực đi thẳng tới các pod <code>Socket</code>."</p>
+        <p>"Điều hay ở đây là <code>Socket</code> không ôm việc tính điểm. Nó chỉ ghi chắc chắn đáp án vào <strong>RDS PostgreSQL</strong>, rồi đẩy phần cộng điểm và thống kê cho <strong>Kafka</strong> xử lý phía sau. Còn khâu nạp đề thi và xuất báo cáo thì giao hẳn cho <strong>S3 và Lambda</strong>."</p>
+        <p>"Nhìn thanh dưới cùng, hệ thống cũng bao phủ đủ 4 mô hình dịch vụ đám mây: <strong>IaaS</strong> với EC2 và Kafka, <strong>PaaS</strong> với EKS/RDS/Redis, <strong>FaaS</strong> với Lambda, và cuối cùng người chơi chỉ mở trình duyệt như một dịch vụ <strong>SaaS</strong>."</p>
+      </div>
+      <div class="cues">
+        <div class="cue"><b>Chỉ màn hình</b>Lia tay từ trái sang phải theo chiều luồng chạy, rồi chốt ở 4 ô IaaS/PaaS/FaaS/SaaS phía dưới.</div>
+        <div class="cue"><b>Giữ nhịp</b>Đừng đi quá sâu vào Kafka hay Lambda ở đây — chỉ giới thiệu vai trò, để bạn sau giải thích kỹ.</div>
+      </div>
+    </article>
+
+    <article class="card">
+      <div class="card-top">
+        <div class="slide-ref"><span class="s-num">SLIDE 05</span><h3>Lease Fencing &amp; Tối ưu 1.000 người/phòng</h3></div>
+        <div class="badges"><span class="b-role">Người 1</span><span class="b-time">~40 giây</span></div>
+      </div>
+      <div class="speech">
+        <p>"Khi chạy nhiều server song song, có một bài toán rất dễ chết: làm sao để không có hai pod cùng điều khiển một phòng một lúc? <span class="pause">chỉ bên trái</span> Nhóm dùng cơ chế <strong>Lease và Epoch Fencing</strong>. Mỗi phòng chỉ có đúng một pod giữ khóa 9 giây trên Redis, kèm số thứ tự <code>epoch</code> tăng dần trong DB. Nếu pod cũ bị treo rồi bất ngờ tỉnh lại với <code>epoch</code> cũ, Postgres chặn thẳng tay ngay lập tức."</p>
+        <p>"Lúc đầu đo thử, một phòng 100 người bị chậm tới gần <strong>18 giây</strong> vì mọi đáp án phải xếp hàng chờ khóa bảng. Sau khi nhóm đổi sang khóa chia sẻ <strong><code>FOR SHARE</code></strong>, gộp ghi cuối câu bằng <strong><code>UNNEST</code></strong> và gom nhịp gửi bảng điểm, độ trễ tụt thẳng từ <strong>17.980ms xuống chỉ còn 20ms</strong> — mở đường lên mốc 1.000 người/phòng."</p>
+      </div>
+      <div class="cues">
+        <div class="cue"><b>Chỉ màn hình</b>Nhấn mạnh con số <code>17,980ms → 20ms</code> bên ô đen — tương phản rất mạnh, thầy rất thích chi tiết tối ưu thật này.</div>
+        <div class="cue"><b>Lưu ý</b>Không cần giải thích cú pháp SQL, chỉ nói ngắn gọn tên 3 kỹ thuật.</div>
+      </div>
+    </article>
+
+    <article class="card">
+      <div class="card-top">
+        <div class="slide-ref"><span class="s-num">SLIDE 06</span><h3>Giao diện Razzia Live UI Thực tế</h3></div>
+        <div class="badges"><span class="b-role">Người 1 · Chuyển người</span><span class="b-time">~25 giây</span></div>
+      </div>
+      <div class="speech">
+        <p>"Và đây là kết quả chạy thật trên trình duyệt qua địa chỉ ALB ở Sydney: phòng chờ có mã PIN và QR, người chơi vào nhập 6 chữ số, trả lời đúng 2 trên 2 câu và lên bục hạng nhất với <strong>đúng 2 điểm</strong> — chứng minh luật điểm mới chạy thông suốt từ đầu tới cuối."</p>
+      </div>
+      <div class="cues">
+        <div class="cue"><b>Chỉ màn hình</b>Chỉ vào chữ <code>2 pts</code> và mã PIN trên ảnh chụp thật.</div>
+        <div class="cue handoff"><b>Câu nối tự nhiên sang Người 2</b>"Phần ứng dụng thì đã tách gọn và không giữ trạng thái rồi. Vậy nhóm đóng gói, chọn máy ảo và nối mạng trên AWS thế nào để chạy mượt mà vẫn tiết kiệm? <strong>[Tên 2]</strong> sẽ chia sẻ tiếp phần hạ tầng ạ."</div>
+      </div>
+    </article>
+  </div>
+
+  <!-- ==================== PHẦN 2: NGƯỜI 2 · HẠ TẦNG ==================== -->
+  <div class="group" data-group="p2">
+    <div class="sec-banner">
+      <h2>PHẦN 02 · NGƯỜI 2 — CONTAINER, AWS NITRO, MẠNG VPC &amp; EKS</h2>
+      <span>Slides 07 – 10 · ~3 phút</span>
+    </div>
+
+    <article class="card">
+      <div class="card-top">
+        <div class="slide-ref"><span class="s-num">SLIDE 07</span><h3>4 Container trên Amazon ECR</h3></div>
+        <div class="badges"><span class="b-role">Người 2</span><span class="b-time">~35 giây</span></div>
+      </div>
+      <div class="speech">
+        <p>"Để triển khai lên Kubernetes cho sạch, nhóm viết lại Dockerfile theo kiểu <strong>multi-stage</strong> và tách thành đúng <strong>4 image riêng</strong> trên Amazon ECR."</p>
+        <p>"Như trên màn hình: <code>web</code> cực nhẹ chỉ <strong>29 MB</strong>, không chứa mật khẩu nào; <code>socket</code> chạy tách riêng để dễ scale khi đông người; 3 worker xử lý Kafka dùng chung một image <code>worker</code> cho gọn; còn <code>migrate</code> 28 MB chạy tự động mỗi lần nâng cấp để tạo bảng. Tất cả đều chạy quyền <strong>non-root</strong> và khóa ghi lên ổ đĩa container."</p>
+      </div>
+      <div class="cues">
+        <div class="cue"><b>Chỉ màn hình</b>Chỉ nhẹ 4 thẻ kích thước bên phải, nhấn vào <code>web 29 MB</code> và <code>socket</code>.</div>
+        <div class="cue"><b>Giọng điệu</b>Nói gọn gàng, tự tin — tránh đọc từng port nếu không cần.</div>
+      </div>
+    </article>
+
+    <article class="card">
+      <div class="card-top">
+        <div class="slide-ref"><span class="s-num">SLIDE 08</span><h3>AWS Nitro KVM: t3.small vs m7i-flex</h3></div>
+        <div class="badges"><span class="b-role">Người 2</span><span class="b-time">~40 giây</span></div>
+      </div>
+      <div class="speech">
+        <p>"Xuống sâu hơn ở tầng máy ảo, toàn bộ EC2 nhóm dùng đều chạy trên nền ảo hóa <strong>AWS Nitro</strong> — nhóm đã vào hẳn kernel của node để kiểm tra, thấy đĩa EBS chạy trực tiếp qua <strong>NVMe</strong> và card mạng <strong>ENA</strong>."</p>
+        <p>"Một phát hiện khá hay khi làm thật là sự khác biệt giữa <code>t3.small</code> và <code>m7i-flex</code>. <span class="pause">chỉ hai số 11 và 29</span> <code>t3.small</code> Spot siêu rẻ chỉ hơn 1 xu một giờ, nhưng bị dính giới hạn CPU Credit và chỉ nhét được tối đa <strong>11 pod</strong> vì ít IP mạng. Khi cài thêm Grafana và bắn tải lớn là bị kẹt pod ngay. Đổi sang <code>m7i-flex</code> non-burstable thì lên được <strong>29 pod một node</strong> và giữ xung nhịp ổn định suốt bài đo."</p>
+      </div>
+      <div class="cues">
+        <div class="cue"><b>Chỉ màn hình</b>Dừng nửa giây ở cặp số <code>11</code> vs <code>29 max pods</code> — đây là câu chuyện thực tế cực thuyết phục.</div>
+        <div class="cue"><b>Điểm nhấn thêm</b>Nhắc nhẹ Kafka và NAT dùng chip ARM Graviton2 cho rẻ.</div>
+      </div>
+    </article>
+
+    <article class="card">
+      <div class="card-top">
+        <div class="slide-ref"><span class="s-num">SLIDE 09</span><h3>Mạng VPC 2 AZ &amp; VPC CNI</h3></div>
+        <div class="badges"><span class="b-role">Người 2</span><span class="b-time">~40 giây</span></div>
+      </div>
+      <div class="speech">
+        <p>"Về phần mạng, VPC của nhóm trải đều trên <strong>2 vùng sẵn sàng (2 AZ)</strong>. Toàn bộ thành phần nhạy cảm như EKS, RDS, Redis, Kafka và Lambda đều giấu kỹ trong <strong>Private Subnet</strong> — chỉ có duy nhất ALB nằm ngoài nhận truy cập."</p>
+        <p>"Nhờ <strong>AWS VPC CNI</strong> cấp IP thực cho từng pod, ALB bắn lưu lượng thẳng tới pod mà không cần đi vòng qua NodePort. Và vì client chỉ dùng <strong>WebSocket thuần</strong>, hệ thống bỏ hẳn được Sticky Session. Để tiết kiệm tiền mạng, nhóm dùng <strong><code>fck-nat</code></strong> thay cho NAT Gateway và bật <strong>S3 Endpoint miễn phí</strong> để kéo Docker image nội mạng không mất phí data."</p>
+      </div>
+      <div class="cues">
+        <div class="cue"><b>Chỉ màn hình</b>Chỉ 2 cột AZ 2a / 2b, rồi chỉ xuống dòng <code>Zero Sticky Cookie</code> và ô <code>S3 Endpoint miễn phí</code>.</div>
+        <div class="cue"><b>Mẹo nói</b>Không đọc dãy CIDR số dài dòng (10.0.10.x), nói ý chính là đủ.</div>
+      </div>
+    </article>
+
+    <article class="card">
+      <div class="card-top">
+        <div class="slide-ref"><span class="s-num">SLIDE 10</span><h3>Terraform 3 State &amp; Autoscale 2 tầng</h3></div>
+        <div class="badges"><span class="b-role">Người 2 · Chuyển người</span><span class="b-time">~40 giây</span></div>
+      </div>
+      <div class="speech">
+        <p>"Toàn bộ <strong>110 tài nguyên AWS</strong> không bấm tay cái nào mà dựng bằng <strong>Terraform</strong>, chia 3 phần tách biệt: phần nền cố định giữ lại lâu dài, phần cụm EKS bật lên khi test rồi tắt đi cho đỡ tốn tiền, và phần Serverless đi riêng."</p>
+        <p>"Còn ở dải bên dưới là kết quả tự động co giãn khi nhóm bắn tải 500 người: chỉ sau <strong>22,9 giây</strong>, <strong>HPA</strong> tự nhân đôi lên 6 pod; đến giây thứ <strong>68</strong>, <strong>Cluster Autoscaler</strong> tự gọi thêm một máy ảo Spot mới vào cụm — tất cả đều có <strong>PDB</strong> bảo vệ và theo dõi trên Grafana, CloudWatch."</p>
+      </div>
+      <div class="cues">
+        <div class="cue"><b>Chỉ màn hình</b>Lia tay theo 3 mốc dưới đáy: <code>0s → +22.9s → +68.0s</code>.</div>
+        <div class="cue handoff"><b>Câu nối tự nhiên sang Người 3</b>"Hạ tầng đã sẵn sàng co giãn rồi, nhưng nếu hàng trăm người cùng bấm nộp bài một lúc, làm sao tính điểm nhanh mà tuyệt đối không mất hay cộng trùng? <strong>[Tên 3]</strong> sẽ giải thích luồng Kafka ngay sau đây ạ."</div>
+      </div>
+    </article>
+  </div>
+
+  <!-- ==================== PHẦN 3: NGƯỜI 3 · STREAMING ==================== -->
+  <div class="group" data-group="p3">
+    <div class="sec-banner">
+      <h2>PHẦN 03 · NGƯỜI 3 — LUỒNG KAFKA STREAMING &amp; TOÀN VẸN DỮ LIỆU</h2>
+      <span>Slides 11 – 14 · ~2.5 phút</span>
+    </div>
+
+    <article class="card">
+      <div class="card-top">
+        <div class="slide-ref"><span class="s-num">SLIDE 11</span><h3>Luồng Outbox → Apache Kafka</h3></div>
+        <div class="badges"><span class="b-role">Người 3</span><span class="b-time">~40 giây</span></div>
+      </div>
+      <div class="speech">
+        <p>"Để server WebSocket luôn nhẹ và không bị đứng hình khi nhiều người trả lời cùng lúc, nhóm tách toàn bộ phần chấm điểm sang đường ống <strong>Outbox và Apache Kafka</strong>."</p>
+        <p>"Cách chạy rất gọn: <span class="pause">chỉ trái → phải</span> Ngay khi người chơi bấm chọn, đáp án và một dòng ghi chú <code>outbox</code> được lưu chung một giao dịch vào Postgres — nên đã báo nhận là chắc chắn không mất. <code>Publisher</code> đọc ra đẩy vào <strong>Kafka gồm 3 partition</strong>, chia theo mã phòng để giữ đúng thứ tự. Phía sau có 2 nhóm worker chạy độc lập: một nhóm chuyên <strong>cộng điểm +1</strong> rồi báo qua Redis cập nhật giao diện, nhóm kia chuyên <strong>thống kê tốc độ từng giây</strong> — nhóm này chậm cũng không làm trễ bảng điểm."</p>
+      </div>
+      <div class="cues">
+        <div class="cue"><b>Chỉ màn hình</b>Kéo tay nhẹ dọc 5 khối logo trên sơ đồ — giải thích rất dễ hiểu nhờ hình trực quan.</div>
+        <div class="cue"><b>Chốt ý</b>Nhắc 2 từ khóa ngắn: <code>at-least-once</code> và <code>idempotent</code>.</div>
+      </div>
+    </article>
+
+    <article class="card">
+      <div class="card-top">
+        <div class="slide-ref"><span class="s-num">SLIDE 12</span><h3>42.602 Sự kiện · 0 Sai lệch · Replay 32.769</h3></div>
+        <div class="badges"><span class="b-role">Người 3</span><span class="b-time">~40 giây</span></div>
+      </div>
+      <div class="speech">
+        <p>"Nhóm không chỉ nói lý thuyết mà đã thử nghiệm thực tế qua 54 phòng thi với tổng cộng <strong>42.602 đáp án</strong> đi qua 3 partition Kafka. Kết quả kiểm toán cuối cùng là <strong>0 dòng sai lệch</strong>."</p>
+        <p>"Thậm chí nhóm còn cố tình tạo tình huống xấu nhất: dừng worker, tua ngược Kafka để phát lại toàn bộ <strong>32.769 sự kiện cũ</strong> một lần nữa. <span class="pause">chỉ khối đen bên phải</span> Nhờ bảng đánh dấu sự kiện đã xử lý nằm chung giao dịch với bảng điểm, toàn bộ 32 nghìn bản phát lại đều bị chặn sạch — <strong>điểm số khớp 100%</strong>. Ngoài ra, nhóm dùng thêm <strong>Bloom Filter</strong> để giảm truy vấn kiểm tra trùng và <strong>Redis HyperLogLog</strong> để đếm số người chơi duy nhất chỉ tốn vỏn vẹn 12 KB mỗi phòng."</p>
+      </div>
+      <div class="cues">
+        <div class="cue"><b>Chỉ màn hình</b>Chỉ số <code>42,602</code>, chốt <code>0 sai lệch</code> rồi sang khối đen <code>32,769</code>.</div>
+        <div class="cue"><b>Mẹo nói</b>Kể bài test Replay như một màn "tự thử thách hệ thống" sẽ nghe rất cuốn.</div>
+      </div>
+    </article>
+
+    <article class="card">
+      <div class="card-top">
+        <div class="slide-ref"><span class="s-num">SLIDE 13</span><h3>Dashboard Grafana Live</h3></div>
+        <div class="badges"><span class="b-role">Người 3</span><span class="b-time">~30 giây</span></div>
+      </div>
+      <div class="speech">
+        <p>"Đây là bằng chứng chụp trực tiếp từ <strong>Grafana</strong> lúc nhóm chạy bài test vừa rồi. Thầy và các bạn nhìn ba chỗ rõ nhất: <span class="pause">chỉ lần lượt</span> ở góc trên trái là cột lag <strong>32,8 nghìn</strong> của màn Replay tụt thẳng đứng về 0; góc trên phải là gai đỏ tốc độ <strong>chặn trùng ~490 bản mỗi giây</strong>; còn đồ thị vàng phía dưới là tốc độ nhận bài đạt đỉnh <strong>74 đáp án/giây</strong> ở phòng 1.000 người."</p>
+      </div>
+      <div class="cues">
+        <div class="cue"><b>Chỉ màn hình</b>Slide này gần như toàn ảnh — cứ tự tin chỉ đúng 3 đỉnh sóng và nói chậm rãi.</div>
+        <div class="cue"><b>Tác dụng</b>Cho giảng viên thấy số liệu sống thật từ cụm EKS chứ không phải vẽ minh họa.</div>
+      </div>
+    </article>
+
+    <article class="card">
+      <div class="card-top">
+        <div class="slide-ref"><span class="s-num">SLIDE 14</span><h3>Kafka EC2 (IaaS) vs Amazon MSK</h3></div>
+        <div class="badges"><span class="b-role">Người 3 · Chuyển người</span><span class="b-time">~25 giây</span></div>
+      </div>
+      <div class="speech">
+        <p>"Một câu hỏi hay gặp là sao nhóm tự cài Kafka trên EC2 mà không dùng Amazon MSK? <span class="pause">chỉ hai mức giá</span> Lý do rất thực tế: chạy 1 broker trên EC2 chỉ tốn <strong>2 xu một giờ</strong>, rẻ hơn MSK tới <strong>85%</strong> — rất hợp ngân sách sinh viên làm thực nghiệm. Nhóm cũng xác định rõ đây là điểm lỗi đơn, nên nếu vận hành thương mại thật sẽ chuyển sang MSK 3 broker đa vùng."</p>
+      </div>
+      <div class="cues">
+        <div class="cue"><b>Giọng điệu</b>Thẳng thắn về đánh đổi chi phí vs độ sẵn sàng — giảng viên đánh giá rất cao sự trung thực kỹ thuật này.</div>
+        <div class="cue handoff"><b>Câu nối tự nhiên sang Người 4</b>"Đó là toàn bộ phần luồng sự kiện. Vậy khâu nạp hàng trăm câu hỏi, kiểm chứng sức chịu tải thực tế tới 1.000 người và hóa đơn AWS cuối cùng ra sao? Mời <strong>[Tên 4]</strong> trình bày phần cuối ạ."</div>
+      </div>
+    </article>
+  </div>
+
+  <!-- ==================== PHẦN 4: NGƯỜI 4 · THỰC NGHIỆM ==================== -->
+  <div class="group" data-group="p4">
+    <div class="sec-banner">
+      <h2>PHẦN 04 · NGƯỜI 4 — SERVERLESS FAAS, THỰC NGHIỆM TẢI &amp; CHI PHÍ</h2>
+      <span>Slides 15 – 19 · ~3 phút</span>
+    </div>
+
+    <article class="card">
+      <div class="card-top">
+        <div class="slide-ref"><span class="s-num">SLIDE 15</span><h3>S3 Lifecycle &amp; AWS Lambda</h3></div>
+        <div class="badges"><span class="b-role">Người 4</span><span class="b-time">~35 giây</span></div>
+      </div>
+      <div class="speech">
+        <p>"Với các tác vụ không chạy liên tục như nạp bộ đề hay xuất kết quả, nhóm dùng <strong>Serverless S3 và AWS Lambda</strong> để không phải nuôi server chờ."</p>
+        <p>"Ở dòng trên: chỉ cần thả file JSON 120 câu hỏi lên <strong>S3 Imports</strong>, Lambda tự bật dậy nạp thẳng vào RDS — upload lặp lại cùng file thì <code>ETag</code> tự nhận ra và bỏ qua, không nhân đôi dữ liệu. Ở dòng dưới: thi xong gọi <strong>Lambda Export</strong> là có ngay file CSV trên S3 kèm xác nhận <strong>0 điểm sai lệch</strong>. Cả hai bucket đều có Lifecycle tự chuyển sang lớp lưu trữ rẻ hơn sau 30 và 90 ngày, nên tổng tiền FaaS và S3 chiếm <strong>chưa tới 0,1% hóa đơn</strong>."</p>
+      </div>
+      <div class="cues">
+        <div class="cue"><b>Chỉ màn hình</b>Chỉ nhanh dòng trên (IMPORT) và dòng dưới (EXPORT), nhấn vào <code>ETag Dedup</code> và <code>&lt; 0.1%</code>.</div>
+        <div class="cue"><b>Ghi chú nhỏ</b>Nếu còn vài giây, nhắc 1 câu: chạy Lambda trong VPC giữ DB kín nhưng đổi lại sẽ có độ trễ cold start.</div>
+      </div>
+    </article>
+
+    <article class="card">
+      <div class="card-top">
+        <div class="slide-ref"><span class="s-num">SLIDE 16</span><h3>Hiệu năng tải: 1.000 người / 1 phòng</h3></div>
+        <div class="badges"><span class="b-role">Người 4</span><span class="b-time">~45 giây</span></div>
+      </div>
+      <div class="speech">
+        <p>"Để đo hiệu năng cho khách quan — không bị dính độ trễ mạng từ Việt Nam sang Úc — nhóm dựng riêng một máy EC2 chạy <strong>k6 ngay tại Sydney</strong> và đo đủ 12 kịch bản."</p>
+        <p>"Thầy và các bạn nhìn biểu đồ sẽ thấy sự khác biệt rất rõ: <span class="pause">chỉ cột nét đứt</span> bản Razzia gốc ở local <strong>sập ngay tại mốc 500 người</strong> vì kẹt giới hạn 1.024 kết nối của nginx. Còn hệ thống AWS của nhóm đi qua nhẹ nhàng: cùng 500 người nhưng khi chia thành <strong>10 phòng</strong>, độ trễ giảm hẳn <strong>44%</strong> nhờ phân tán tải. Đỉnh điểm là mốc <strong>1.000 người trong cùng một phòng</strong> — hệ thống nhận đủ <strong>8.000 trên 8.000 đáp án, 0% lỗi</strong>, độ trễ p95 chỉ 355ms."</p>
+      </div>
+      <div class="cues">
+        <div class="cue"><b>Chỉ màn hình</b>So thẳng cột nét đứt <code>BẢN GỐC SẬP @ 500</code> với cột đen <code>1.000p · 355ms</code>.</div>
+        <div class="cue"><b>Chốt thêm</b>Nhắc nhanh ô dưới phải: thử gửi lặp 800 đáp án trùng, DB chặn sạch, lưu đúng 800.</div>
+      </div>
+    </article>
+
+    <article class="card">
+      <div class="card-top">
+        <div class="slide-ref"><span class="s-num">SLIDE 17</span><h3>Burst &amp; Failover giữa ván</h3></div>
+        <div class="badges"><span class="b-role">Người 4</span><span class="b-time">~40 giây</span></div>
+      </div>
+      <div class="speech">
+        <p>"Chịu tải đều thì dễ, còn lúc 'có biến' giữa ván thi thì sao? Nhóm thử luôn 3 tình huống gắt nhất:"</p>
+        <p>"Đầu tiên, cho 500 người <strong>nộp dồn vào 1,5 giây cuối câu</strong> — Kafka lập tức đóng vai trò bộ đệm, lag vọt lên <strong>213 rồi xả sạch về 0</strong>, không mất đáp án nào. Thứ hai, đang thi được 35 giây thì nhóm <strong>xóa nóng luôn pod đang điều phối phòng</strong>: pod ở vùng còn lại lập tức giành quyền, người chơi tự nối lại sau <strong>1,42 giây</strong> và database giữ trọn <strong>800/800 đáp án</strong>. Cuối cùng, nhóm rút cạn hẳn một máy ảo bằng <code>kubectl drain</code> — nhờ <strong>PDB</strong> bảo vệ, ván thi vẫn về đích với 0 sai lệch điểm."</p>
+      </div>
+      <div class="cues">
+        <div class="cue"><b>Chỉ màn hình</b>Đếm nhịp 1 – 2 – 3 qua ba con số lớn: <code>213 → 0</code> · <code>1.42s</code> · <code>PDB ≥ 1</code>.</div>
+        <div class="cue"><b>So sánh mạnh</b>Nhấn 1 câu: "Ở bản gốc, xóa container là mất trắng ván; ở đây người chơi chỉ chớp mắt 1,4 giây rồi thi tiếp."</div>
+      </div>
+    </article>
+
+    <article class="card">
+      <div class="card-top">
+        <div class="slide-ref"><span class="s-num">SLIDE 18</span><h3>Chi phí $0.22/h &amp; Live Demo</h3></div>
+        <div class="badges"><span class="b-role">Người 4</span><span class="b-time">~35 giây</span></div>
+      </div>
+      <div class="speech">
+        <p>"Cuối cùng là câu hỏi ai làm cloud cũng quan tâm: <strong>hệ thống này tốn bao nhiêu tiền?</strong> Số liệu lấy thẳng từ AWS Cost Explorer cho thấy cả cụm chạy liên tục tốn <strong>0,221 đô mỗi giờ</strong> — tức khoảng <strong>5,3 đô một ngày</strong>, và hóa đơn thực trả là 0 đô nhờ Free Credit."</p>
+        <p>"Trong đó gần một nửa là tiền thuê EKS control plane. Nhờ thay NAT Gateway bằng <code>fck-nat</code>, dùng Spot Node và S3 Endpoint, nhóm đã cắt giảm được khoảng <strong>40% chi phí</strong>. Khi đưa ra thực tế sản xuất, nhóm sẽ nâng cấp thêm Amazon MSK đa AZ, RDS Multi-AZ và CloudFront HTTPS. Ngay sau đây nhóm xin thực hiện nhanh 4 bước Live Demo ạ."</p>
+      </div>
+      <div class="cues">
+        <div class="cue"><b>Chỉ màn hình</b>Chỉ vòng tròn <code>$0.221/giờ</code> bên trái và 4 ô Live Demo bên phải.</div>
+        <div class="cue"><b>Chuyển slide</b>Bấm sang Slide 19 sau khi demo (hoặc ngay để kết thúc phần slide trước khi mở terminal).</div>
+      </div>
+    </article>
+
+    <article class="card">
+      <div class="card-top">
+        <div class="slide-ref"><span class="s-num">SLIDE 19</span><h3>Cảm ơn thầy và các bạn!</h3></div>
+        <div class="badges"><span class="b-role">Cả 4 Thành viên · Kết thúc</span><span class="b-time">~15 giây</span></div>
+      </div>
+      <div class="speech">
+        <p>"Trên đây là toàn bộ phần trình bày dự án <strong>Razzia Cloud</strong> của nhóm chúng em. Em xin chân thành <strong>cảm ơn thầy và các bạn</strong> đã lắng nghe — nhóm rất mong nhận được câu hỏi và góp ý từ thầy và cả lớp ạ!"</p>
+      </div>
+      <div class="cues">
+        <div class="cue"><b>Tác phong kết</b>Cả 4 thành viên cùng nhìn xuống lớp, cúi nhẹ cảm ơn và sẵn sàng trả lời Q&amp;A theo đúng mảng phụ trách.</div>
+        <div class="cue"><b>Phụ lục Q&amp;A</b>Mở tab <b>Lệnh Demo &amp; Q&amp;A</b> ngay phía trên để ôn nhanh 8 câu hỏi giảng viên hay hỏi.</div>
+      </div>
+    </article>
+  </div>
+
+  <!-- ==================== PHỤ LỤC: LỆNH DEMO & Q&A ==================== -->
+  <div class="group" data-group="demo">
+    <div class="sec-banner">
+      <h2>PHỤ LỤC 1 · LỆNH LIVE DEMO NHANH (COPY 1-CLICK)</h2>
+      <span>Nguồn: docs/DEMO_SCRIPT.md</span>
+    </div>
+
+    <div class="card">
+      <div class="card-top">
+        <div class="slide-ref"><span class="s-num">DEMO</span><h3>Lệnh kiểm tra trước giờ &amp; 4 bước Demo</h3></div>
+        <div class="badges"><span class="b-role">1 người cầm máy chạy lệnh</span></div>
+      </div>
+
+      <div class="cmd-block">
+        <div class="cmd-head"><span>Bước 0 · Kiểm tra cụm EKS &amp; ALB trước khi trình bày</span><button class="copy-btn" data-copy>Copy</button></div>
+        <pre>aws sts get-caller-identity --profile razzia
+kubectl get nodes -L topology.kubernetes.io/zone,node.kubernetes.io/instance-type -o wide
+kubectl -n razzia get deploy,hpa,pdb,pods,svc,ingress -o wide
+curl.exe -i http://k8s-razzia-razzia-6bb74557b4-1561683743.ap-southeast-2.elb.amazonaws.com/health/ready</pre>
+      </div>
+
+      <div class="cmd-block">
+        <div class="cmd-head"><span>Bước 1 · Chứng minh Nitro, ENA &amp; NVMe</span><button class="copy-btn" data-copy>Copy</button></div>
+        <pre>aws ec2 describe-instance-types --region ap-southeast-2 --profile razzia --instance-types m7i-flex.large c7i-flex.large t3.small t4g.small --query "InstanceTypes[].{Type:InstanceType,Arch:ProcessorInfo.SupportedArchitectures[0],RAM_MiB:MemoryInfo.SizeInMiB,Hypervisor:Hypervisor,ENA:NetworkInfo.EnaSupport,NVMe:EbsInfo.NvmeSupport}" --output table</pre>
+      </div>
+
+      <div class="cmd-block">
+        <div class="cmd-head"><span>Bước 2 · Upload S3 kích hoạt Lambda Import &amp; xem Log</span><button class="copy-btn" data-copy>Copy</button></div>
+        <pre>aws s3 cp role-d/questions/p1-smoke.json s3://razzia-imports-f4c0/imports/demo-live.json --profile razzia
+aws logs tail /aws/lambda/razzia-import-questions-f4c0 --since 5m --region ap-southeast-2 --profile razzia</pre>
+      </div>
+
+      <div class="cmd-block">
+        <div class="cmd-head"><span>Bước 3 · Đọc Metrics 3 Worker Kafka &amp; Gọi Lambda Export CSV</span><button class="copy-btn" data-copy>Copy</button></div>
+        <pre>kubectl -n razzia exec deploy/razzia-publisher -- node -e "fetch('http://127.0.0.1:9101/metrics').then(r=&gt;r.text()).then(console.log)"
+kubectl -n razzia exec deploy/razzia-score -- node -e "fetch('http://127.0.0.1:9102/metrics').then(r=&gt;r.text()).then(console.log)"
+kubectl -n razzia exec deploy/razzia-stats -- node -e "fetch('http://127.0.0.1:9103/metrics').then(r=&gt;r.text()).then(console.log)"
+aws lambda invoke --region ap-southeast-2 --profile razzia --function-name razzia-export-results-f4c0 --cli-binary-format raw-in-base64-out --payload '{"roomId":"01a24183-21d2-74d0-bdc7-c1b61fe22fd8"}' .tools/export-out.json &amp;&amp; Get-Content .tools/export-out.json</pre>
+      </div>
+
+      <div class="cmd-block">
+        <div class="cmd-head"><span>Bước 4 · Mở Grafana Live Dashboard</span><button class="copy-btn" data-copy>Copy</button></div>
+        <pre>kubectl -n monitoring port-forward svc/kps-grafana 13300:80
+# Mở: http://127.0.0.1:13300/d/razzia-role-d (admin / admin)</pre>
+      </div>
+    </div>
+
+    <div class="sec-banner">
+      <h2>PHỤ LỤC 2 · 8 CÂU HỎI Q&amp;A (TRẢ LỜI THEO VĂN NÓI NGẮN GỌN)</h2>
+      <span>Mỗi thành viên nắm chắc 2 câu</span>
+    </div>
+
+    <div class="qa-grid">
+      <div class="qa-item">
+        <span class="qa-role">NGƯỜI 1 · KIẾN TRÚC</span>
+        <div class="qa-q">1. Đổi sang FOR SHARE rồi thì có sợ 2 pod giành quyền ghi đè nhau không?</div>
+        <div class="qa-a">"Dạ không ạ. <code>FOR SHARE</code> chỉ cho phép nhiều đáp án trong cùng một pod chủ ghi song song, còn khi pod khác muốn cướp lease thì nó phải xin khóa độc quyền <code>FOR UPDATE</code> nên vẫn bị chặn — cộng thêm bước kiểm tra đúng <code>owner_epoch</code> nữa ạ."</div>
+      </div>
+
+      <div class="qa-item">
+        <span class="qa-role">NGƯỜI 1 · KIẾN TRÚC</span>
+        <div class="qa-q">2. Người chơi kết nối vào pod không giữ phòng thì gửi đáp án kiểu gì?</div>
+        <div class="qa-a">"Pod đó không tự xử lý mà chuyển tiếp gói tin qua kênh Redis <code>razzia:room-command</code> tới đúng pod đang giữ phòng; ngược lại kết quả được phát về mọi pod qua Socket.IO Redis Adapter ạ."</div>
+      </div>
+
+      <div class="qa-item">
+        <span class="qa-role">NGƯỜI 2 · HẠ TẦNG</span>
+        <div class="qa-q">3. Vì sao dùng Socket.IO mà không cần bật Sticky Session trên ALB?</div>
+        <div class="qa-a">"Sticky Session chỉ cần khi Socket.IO chạy HTTP long-polling gửi nhiều request rời rạc. Nhóm em ép client chạy thẳng <code>websocket</code> ngay từ lần bắt tay đầu tiên nên giữ nguyên 1 kết nối TCP, không cần cookie affinity ạ."</div>
+      </div>
+
+      <div class="qa-item">
+        <span class="qa-role">NGƯỜI 2 · HẠ TẦNG</span>
+        <div class="qa-q">4. Khi HPA mở thêm pod mới, người chơi đang kết nối có tự chuyển sang pod mới không?</div>
+        <div class="qa-a">"Dạ không — kết nối WebSocket bám cố định vào pod cũ cho tới khi ngắt. Pod mới sẽ gánh các kết nối vào sau hoặc khi client reconnect. Vì vậy với buổi thi biết trước giờ, tụi em khuyến nghị giữ sẵn <code>minReplicas ≥ 2</code> kết hợp HPA ạ."</div>
+      </div>
+
+      <div class="qa-item">
+        <span class="qa-role">NGƯỜI 3 · STREAMING</span>
+        <div class="qa-q">5. Nếu Kafka gửi lặp tin nhắn hoặc worker chết trước khi commit offset thì có bị cộng điểm 2 lần không?</div>
+        <div class="qa-a">"Dạ tuyệt đối không ạ. Worker chèn <code>event_id</code> vào bảng đánh dấu trùng trong <strong>cùng một transaction</strong> với lệnh cộng điểm. Nếu event đã có rồi thì Postgres bỏ qua luôn — nhóm em đã chứng minh bằng màn phát lại 32.769 event mà điểm giữ nguyên 100%."</div>
+      </div>
+
+      <div class="qa-item">
+        <span class="qa-role">NGƯỜI 3 · STREAMING</span>
+        <div class="qa-q">6. Bloom Filter có thể báo dương tính giả, vậy có bị sót thống kê không?</div>
+        <div class="qa-a">"Dạ không ạ, vì Bloom Filter chỉ đóng vai trò lọc nhanh. Khi nó nghi là trùng, worker không bỏ qua ngay mà sẽ hỏi lại Postgres; khóa chính của Postgres luôn là người quyết định cuối cùng ạ."</div>
+      </div>
+
+      <div class="qa-item">
+        <span class="qa-role">NGƯỜI 4 · THỰC NGHIỆM</span>
+        <div class="qa-q">7. Sao phải dựng thêm EC2 loadgen ở Sydney thay vì chạy k6 trên laptop?</div>
+        <div class="qa-a">"Có hai lý do ạ: một là từ Việt Nam sang Sydney mất sẵn ~250ms độ trễ mạng nên đo sẽ không thấy được độ trễ thật của server; hai là tách riêng máy phát tải để CPU của k6 không bị tranh chấp với hệ thống cần đo."</div>
+      </div>
+
+      <div class="qa-item">
+        <span class="qa-role">NGƯỜI 4 · THỰC NGHIỆM</span>
+        <div class="qa-q">8. Khoản nào tốn tiền nhất và làm sao để demo xong không bị trừ tiền tiếp?</div>
+        <div class="qa-a">"Đắt nhất là EKS Control Plane cố định 0,10 đô/giờ (45% tổng hóa đơn). Demo xong nhóm chỉ cần chạy <code>terraform destroy</code> phần Serverless rồi chạy script <code>down.sh</code> xóa sạch ALB và cụm dev là chi phí duy trì về gần 0 đô/tháng ạ."</div>
+      </div>
+    </div>
+  </div>
+
+</div>
+
+<script>
+  (() => {
+    const tabs = document.querySelectorAll('.tab');
+    const groups = document.querySelectorAll('.group');
+
+    tabs.forEach((btn) => {
+      btn.addEventListener('click', () => {
+        tabs.forEach((b) => b.classList.remove('active'));
+        btn.classList.add('active');
+        const f = btn.dataset.filter;
+        groups.forEach((g) => {
+          g.classList.toggle('hidden', f !== 'all' && g.dataset.group !== f);
+        });
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+      });
+    });
+
+    document.querySelectorAll('[data-copy]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const pre = btn.closest('.cmd-block').querySelector('pre');
+        navigator.clipboard?.writeText(pre.textContent).then(() => {
+          const old = btn.textContent;
+          btn.textContent = 'Đã copy ✓';
+          setTimeout(() => (btn.textContent = old), 1400);
+        });
+      });
+    });
+  })();
+</script>
+</body>
+</html>
