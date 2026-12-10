@@ -60,7 +60,7 @@ Người chơi thật do Claude bấm qua Claude in Chrome. 30 người còn l�
    `INVITE_CODES=<PIN> ANSWER_MODE=random k6 run --vus 30 role-d/load/k6/player.js`
    Chrome hiện danh sách người chơi tăng dần tới 31 (30 k6 + 1 người chơi thật).
 3. Chrome: bấm Start. Câu 1 chạy, rồi hiện bảng điểm. Chú thích: *"Đúng là +1, không phụ thuộc tốc độ"*.
-4. **Trong lúc câu 2 đang mở** (câu 2 dài 60 s; người chơi thật **chưa bấm** câu 2 cho tới khi xóa pod xong, để câu không tự đóng sớm), terminal:
+4. **Trong lúc câu 2 đang mở** (câu 2 dài 90 s; người chơi thật **chưa bấm** câu 2 cho tới khi xóa pod xong, để câu không tự đóng sớm), terminal:
    - in `razzia_owned_rooms` của từng pod socket để chỉ ra **pod đang giữ lease**;
    - `select owner_epoch` cho kết quả **1**;
    - `kubectl delete pod <pod đó>`.

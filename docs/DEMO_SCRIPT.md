@@ -112,7 +112,7 @@ Sau đó vào tab **Manager**, tải lại trang: bộ đề mới đã xuất h
    kubectl -n razzia get pods -w      # pod mới được tạo lại
    ```
 
-   > Phải xóa pod **khi câu hỏi còn đang mở**. Nếu cả phòng trả lời xong sớm thì câu đóng trước khi kịp xóa: dặn mọi người khoan bấm câu 2, hoặc để câu 2 dài 60 s (`role-d/questions/demo-cloud-vi.json`). Nên chạy thử trọn màn này một lần trước buổi demo.
+   > Phải xóa pod **khi câu hỏi còn đang mở**. Nếu cả phòng trả lời xong sớm thì câu đóng trước khi kịp xóa: dặn mọi người khoan bấm câu 2, hoặc để câu 2 dài 90 s (`role-d/questions/demo-cloud-vi.json`). Nên chạy thử trọn màn này một lần trước buổi demo.
 4. Mọi người tiếp tục chơi. **Báo trước cho thầy là sẽ khựng vài giây:** chỉ những người đang nối vào pod bị xóa mới phải kết nối lại (lượt đo 08/12: 24/50 người, reconnect p50 4,3 s, p95 5,4 s). Pod còn sống giành lease sau khoảng 10 s (TTL 9 s). Đợi khoảng 15 s rồi chạy lại câu `select ... owner_epoch`: **epoch tăng từ 1 lên 2**, nghĩa là pod còn lại đã tiếp quản phòng. Đáp án đã gửi trước đó vẫn còn.
    Nếu thầy để ý thì pod mới được tạo lại có 0 kết nối, vì người chơi đã nối sang pod còn sống. Dùng chi tiết này minh họa ý "kết nối WebSocket cũ không tự chuyển sang pod mới".
 5. Kết thúc ván, bục vinh danh hiện đúng điểm.

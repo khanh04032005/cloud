@@ -378,7 +378,7 @@ async function scene4({ card, L, host, player }) {
   await cmd("wait; grep -E 'answers_(sent|accepted)|player_failures|reconnect_ms' /tmp/razzia-k6.log | sed 's/  */ /g' | cut -c1-95", 7000)
 
   async function failover() {
-    await note("Câu 2 đang mở (60 s), người chơi thật chưa trả lời. Pod nào đang giữ lease của phòng?")
+    await note("Câu 2 đang mở (90 s), người chơi thật chưa trả lời. Pod nào đang giữ lease của phòng?")
     await cmd("owned-rooms", 600)
     await cmd(`sql -c "select invite_code, status, owner_epoch from rooms where invite_code='$PIN'"`, 800)
     await note("Xóa đúng pod đang điều phối phòng, ngay giữa câu hỏi")

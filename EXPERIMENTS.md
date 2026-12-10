@@ -254,3 +254,9 @@
 - **Không hợp lệ:** 200 người/4 phòng (2 lần) và 100 người/2 phòng từ máy cá nhân. 5–40% `POST /api/auth/session` lỗi `dial: i/o timeout` khi k6 mở kết nối đồng loạt, host chờ đủ `WAIT_MS=300000` rồi mới bắt đầu, đúng lúc socket k6 hết `SOCKET_MS`, chỉ 10 ACK mỗi lượt. Cả 2 IP ALB trả 200 khi kiểm tra riêng, 150 curl song song đều 200. Đo tải lớn phải dùng loadgen trong Sydney như E04–E14.
 - **Chi phí (Cost Explorer, Usage, trước credit):** 20/11–07/12 tổng 105,60 USD; ~5,3 USD/ngày đến 04/12, ~14,4–14,7 USD/ngày từ 05/12 (EC2 ~4,6, CloudWatch + X-Ray ~4,5–5). Tag `RunId` chưa bật cost allocation nên không tách theo RunId được.
 - **Hình:** `docs/assets/report/` (Hình 4, 6, 9, 10, 11). Grafana có thêm dashboard `razzia-fig10` dùng cho Hình 10.
+
+## E16: Quay lại video demo sau khi sửa lỗi khôi phục phòng, 10/12/2026
+
+- Image `0253a674564e` (Helm rev 10). Phòng 502373: 30 k6 + 1 người chơi thật. Xóa pod giữ lease khi câu 2 (90 s) còn mở 21 s và đã có 29/31 đáp án; `owner_epoch` 1 → 2.
+- Đáp án theo câu: 31/31/31/31/31/31. k6: 180/180 đáp án được nhận (186 lượt gửi, 6 lượt gửi lại sau reconnect), 0/30 người lỗi, reconnect p95 1,66 s. `score_audit` 0 dòng, Kafka lag 0.
+- Video: `~/Videos/razzia-demo-20261210.mp4` (9 phút 26 giây, 1920×1080). Bản 08/12 bị thay thế.
