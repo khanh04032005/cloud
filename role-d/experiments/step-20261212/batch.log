@@ -1,0 +1,25 @@
+=== B1-1000-r2 (replicas at start: 6) 17:22:25
+finished 907242
+{"run": "B1-1000-r2", "ack_p50": 37, "ack_p95": 362, "ack_p99": 493.0100000000002, "sent": 8000, "acc": 8000, "fail": 0, "http_fail": 0, "join_p95": 2066.2999999999997, "bcast_result_lag_p95": 66, "bcast_spread_max": 79, "loadgen_cpu_max": 77, "hpa_max": 6, "nodes_max": 2, "lag_max": 60, "socket_cpu_m_max": {"nqf9d": 181, "qpzws": 71, "rcpd5": 232, "t2nnv": 93, "t2zlr": 150, "tsqqm": 83}, "audit_bad": "0"}
+{"srv_p50_ms": 19.2, "srv_p95_ms": 48.2, "srv_p99_ms": 87.8, "srv_count": 8531, "socket_cpu_max_m": {"rcpd5": 247, "t2nnv": 104, "qpzws": 107, "t2zlr": 143, "tsqqm": 73, "nqf9d": 169}}
+=== B2-1000-r3 (replicas at start: 4) 17:25:35
+finished 149896
+{"run": "B2-1000-r3", "ack_p50": 40, "ack_p95": 655, "ack_p99": 2197.0700000000015, "sent": 8011, "acc": 8000, "fail": 0, "http_fail": 0, "join_p95": 1132.1, "bcast_result_lag_p95": 303, "bcast_spread_max": 336, "loadgen_cpu_max": 84, "hpa_max": 4, "nodes_max": 2, "lag_max": 21, "socket_cpu_m_max": {"qpzws": 88, "rcpd5": 120, "t2nnv": 240, "t2zlr": 91}, "audit_bad": "0"}
+{"srv_p50_ms": 11.0, "srv_p95_ms": 751.4, "srv_p99_ms": 2210.2, "srv_count": 8589, "socket_cpu_max_m": {"rcpd5": 100, "t2nnv": 194, "qpzws": 84, "t2zlr": 83}}
+=== B3-1500-r2 (replicas at start: 3) 17:28:42
+finished 305579
+{"run": "B3-1500-r2", "ack_p50": 184, "ack_p95": 725, "ack_p99": 902, "sent": 12000, "acc": 12000, "fail": 0, "http_fail": 0, "join_p95": 1897.05, "bcast_result_lag_p95": "?", "bcast_spread_max": "?", "loadgen_cpu_max": 100, "hpa_max": 3, "nodes_max": 2, "lag_max": 94, "socket_cpu_m_max": {"qpzws": 116, "rcpd5": 260, "t2nnv": 134}, "audit_bad": "0"}
+{"srv_p50_ms": 20.2, "srv_p95_ms": 86.6, "srv_p99_ms": 193.2, "srv_count": 13120, "socket_cpu_max_m": {"rcpd5": 238, "t2nnv": 107, "qpzws": 112}}
+=== B4-1500-r3 (replicas at start: 3) 17:31:48
+finished 600447
+{"run": "B4-1500-r3", "ack_p50": 177, "ack_p95": 657, "ack_p99": 915.0200000000004, "sent": 12000, "acc": 12000, "fail": 0, "http_fail": 0, "join_p95": 1652.05, "bcast_result_lag_p95": "?", "bcast_spread_max": "?", "loadgen_cpu_max": 100, "hpa_max": 3, "nodes_max": 2, "lag_max": 52, "socket_cpu_m_max": {"qpzws": 154, "rcpd5": 255, "t2nnv": 134}, "audit_bad": "0"}
+{"srv_p50_ms": 20.0, "srv_p95_ms": 75.7, "srv_p99_ms": 136.4, "srv_count": 13422, "socket_cpu_max_m": {"rcpd5": 237, "t2nnv": 117, "qpzws": 126}}
+=== C1-1500-10rooms (replicas at start: 3) 17:34:53
+start 186642 with 150/150 players
+{"run": "C1-1500-10rooms", "ack_p50": 323, "ack_p95": 3563, "ack_p99": 4715.280000000001, "sent": 12251, "acc": 11573, "fail": 0.264, "http_fail": 0, "join_p95": 2304.749999999999, "bcast_result_lag_p95": "?", "bcast_spread_max": "?", "loadgen_cpu_max": 100, "hpa_max": 4, "nodes_max": 2, "lag_max": 229, "socket_cpu_m_max": {"qpzws": 262, "rcpd5": 172, "t2nnv": 162, "j7bf6": 202}, "audit_bad": "0"}
+{"srv_p50_ms": 61.7, "srv_p95_ms": 4277.9, "srv_p99_ms": 4984.8, "srv_count": 13290, "socket_cpu_max_m": {"rcpd5": 169, "t2nnv": 151, "qpzws": 198, "j7bf6": 89}}
+=== A3-2000 (replicas at start: 4) 17:38:20
+finished 208338
+{"run": "A3-2000", "ack_p50": 299, "ack_p95": 1164.0499999999993, "ack_p99": 1601, "sent": 16000, "acc": 16000, "fail": 0, "http_fail": 0, "join_p95": 2021.1499999999999, "bcast_result_lag_p95": "?", "bcast_spread_max": "?", "loadgen_cpu_max": 100, "hpa_max": 6, "nodes_max": 2, "lag_max": 159, "socket_cpu_m_max": {"qpzws": 367, "rcpd5": 373, "t2nnv": 161, "t2zlr": 221, "nqf9d": 258, "tsqqm": 229, "j7bf6": 193, "p66nn": 223, "rskkd": 254}, "audit_bad": "0"}
+{"srv_p50_ms": 23.8, "srv_p95_ms": 1200.9, "srv_p99_ms": 3961.0, "srv_count": 84655, "socket_cpu_max_m": {"rcpd5": 326, "t2nnv": 194, "qpzws": 322, "t2zlr": 173, "tsqqm": 99, "nqf9d": 169, "j7bf6": 161, "rskkd": 101, "p66nn": 63}}
+=== DONE 17:41:35

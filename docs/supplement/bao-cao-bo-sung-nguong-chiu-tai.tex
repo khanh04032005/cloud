@@ -1,0 +1,132 @@
+% =====================================================================
+% Báo cáo bổ sung E15: Đo ngưỡng chịu tải và giới hạn hệ thống (12/12/2026)
+% Dán vào báo cáo chính trên Overleaf (ví dụ sau mục 7.5).
+% Cần: \usepackage{booktabs,graphicx,float}
+% Upload 4 ảnh trong docs/supplement/images/ lên thư mục images/ của Overleaf.
+% =====================================================================
+
+\subsection{Bổ sung: Đo ngưỡng chịu tải và giới hạn hệ thống (E15, 12/12/2026)}
+\label{sec:e15}
+
+\subsubsection{Lý do đo bổ sung}
+Sau buổi báo cáo, giảng viên nhận xét rằng khi đưa vào sản phẩm thực tế cần nâng cấp tầng dữ liệu lên đa AZ/đa bản sao, cân nhắc tách luồng broadcast của phòng siêu lớn khỏi coordinator, tối ưu chi phí giám sát, bổ sung chạy lặp nhiều lần để có khoảng tin cậy thống kê, và \textbf{báo cáo rõ giới hạn tải tối đa}. Các thí nghiệm E04--E14 (05/12) có ba chỗ thiếu: (1) mức cao nhất đã đo là 1.000 người/phòng và hệ thống chưa gãy, nên chưa biết giới hạn; (2) mỗi cấu hình chỉ chạy một lần, nên không có khoảng tin cậy; (3) chưa có số đo chỉ ra thành phần nào gãy trước. Thí nghiệm E15 được thiết kế để trả lời ba câu hỏi: giới hạn tải của một phòng là bao nhiêu, kết quả có lặp lại được không, và nút thắt nằm ở đâu.
+
+\subsubsection{Tiêu chí và phương pháp}
+\textbf{Tiêu chí thời gian thực:} ACK p95 $\le 500$\,ms, tỉ lệ người chơi lỗi $\le 1\%$, không mất đáp án hợp lệ, \texttt{score\_audit} bằng 0. Ngưỡng chịu tải là số người lớn nhất còn thỏa đồng thời các tiêu chí này.
+
+\textbf{Cấu hình:} EKS 1.35 tại \texttt{ap-southeast-2}, 2 node \texttt{m7i-flex.large} (On-Demand ở AZ 2a, Spot ở AZ 2b); HPA cho \texttt{razzia-socket} từ 2 đến 6 replica tại CPU 60\%; RDS PostgreSQL \texttt{db.t4g.micro} single-AZ; ElastiCache \texttt{cache.t4g.micro}; Kafka 1 broker \texttt{t4g.small}, 3 partition. Máy phát tải: 1 EC2 \texttt{c7i-flex.large} cùng Region, k6 v2.4.0; quiz 8 câu, mỗi câu 10\,s, người chơi trả lời rải đều.
+
+\textbf{Hai cách đo độ trễ:} \emph{ACK client} (k6, từ lúc gửi đáp án tới lúc nhận \texttt{WAIT}, gồm cả mạng, ALB, phát tin và thời gian chính máy phát tải xử lý) và \emph{ACK server} (\texttt{razzia\_answer\_ack\_seconds} trên Prometheus, chỉ thời gian xử lý trong pod). CPU máy phát tải được lấy mẫu mỗi giây; nếu vượt 80\%, ACK client được coi là bị ảnh hưởng bởi máy phát tải.
+
+\textbf{Quy trình:} (A) dò ngưỡng 1.000 $\rightarrow$ 1.500 $\rightarrow$ 2.000 người trong 1 phòng; (B) lặp mỗi mức 1.000 và 1.500 người đủ 3 lần; (C) chạy 1.500 người chia 10 phòng, đối chiếu với tài nguyên RDS, Redis, Kafka và pod. Sau mỗi lượt đều chạy \texttt{score\_audit}.
+
+\subsubsection{Kết quả}
+
+\begin{table}[H]
+\centering
+\caption{Kết quả E15 theo từng lượt (12/12/2026). ACK tính bằng ms; ``LG'' là CPU lớn nhất của máy phát tải, lấy mẫu mỗi giây.}
+\label{tab:e15-runs}
+\small
+\resizebox{\textwidth}{!}{%
+\begin{tabular}{lrrlrrrrrr}
+\toprule
+Lượt & N & Phòng & Replica & ACK client p50/p95 & ACK server p95/p99 & Nhận/Gửi & Lỗi & LG & Audit \\
+\midrule
+A1 & 1.000 & 1 & 2$\to$2 & 46 / \textbf{346} & 39,7 / 77,4 & 8.000/8.000 & 0\% & 75\% & 0 \\
+B1 & 1.000 & 1 & 6$\to$6 & 37 / \textbf{362} & 48,3 / 87,9 & 8.000/8.000 & 0\% & 77\% & 0 \\
+B2$^{a}$ & 1.000 & 1 & 4$\to$3$\to$4 & 40 / \textbf{655} & 734,4 / 2.205 & 8.000/8.011 & 0\% & 84\% & 0 \\
+A2 & 1.500 & 1 & 2$\to$4 & 201 / 736 & \textbf{92,6} / 208,1 & 12.000/12.000 & 0\% & 100\% & 0 \\
+B3 & 1.500 & 1 & 3$\to$3 & 184 / 725 & \textbf{86,6} / 193,3 & 12.000/12.000 & 0\% & 100\% & 0 \\
+B4 & 1.500 & 1 & 3$\to$3 & 177 / 657 & \textbf{75,3} / 135,3 & 12.000/12.000 & 0\% & 100\% & 0 \\
+C1$^{b}$ & 1.500 & 10 & 3$\to$4 & 323 / \textbf{3.563} & \textbf{4.278} / 4.985 & 11.573/12.251 & \textbf{26,4\%} & 100\% & 0 \\
+A3 & 2.000 & 1 & 4$\to$6 & 299 / \textbf{1.164} & 357,5 / 1.842 & 16.000/16.000 & 0\% & 100\% & 0 \\
+\bottomrule
+\end{tabular}}
+\par\smallskip
+\footnotesize $^{a}$ HPA thu replica 4$\to$3 lúc bắt đầu lượt: 246 kết nối WebSocket bị ngắt, reconnect p95 3.296\,ms, không mất đáp án.
+$^{b}$ 396 người chơi thiếu 1--2 đáp án vì câu đã đóng trước khi đáp án được ghi.
+\end{table}
+
+\begin{table}[H]
+\centering
+\caption{Thống kê lặp lại, khoảng tin cậy 95\% theo phân phối $t$.}
+\label{tab:e15-ci}
+\small
+\begin{tabular}{llll}
+\toprule
+Mức & Chỉ số & Các lần đo (ms) & Trung bình $\pm$ CI 95\% \\
+\midrule
+1.000 & ACK client p95 & 346 / 362 / 655 & 454,3 $\pm$ 432,2 (n=3) \\
+1.000 & ACK client p95, bỏ B2 & 346 / 362 & 354,0 $\pm$ 101,6 (n=2) \\
+1.500 & ACK server p95 & 92,6 / 86,6 / 75,3 & \textbf{84,8 $\pm$ 21,8} (n=3) \\
+1.500 & ACK client p95 (LG quá tải) & 736 / 725 / 657 & 706,0 $\pm$ 106,3 (n=3) \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{table}[H]
+\centering
+\caption{Tài nguyên dùng chung trong từng nhóm lượt (CloudWatch, giá trị lớn nhất mỗi phút).}
+\label{tab:e15-res}
+\small
+\begin{tabular}{lrrr}
+\toprule
+Nhóm lượt & RDS CPU & Kết nối RDS & Redis engine CPU \\
+\midrule
+1.000 $\times$ 1 phòng & 22,7--32,3\% & 27--34 & 1,6--4,0\% \\
+1.500 $\times$ 1 phòng & 32,4--35,7\% & 28--29 & 2,4--2,7\% \\
+\textbf{1.500 $\times$ 10 phòng} & \textbf{61,6\%} & \textbf{53} & 2,8\% \\
+2.000 $\times$ 1 phòng & 50,0\% & 37 & 4,0\% \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=\textwidth]{images/grafana-step-20261212-socket-cpu-lag.png}
+\caption{Grafana trong buổi step test 12/12/2026. ACK phía server tăng lên khoảng 5\,s ở lượt 1.500 người chia 10 phòng; Kafka lag và CPU pod tăng theo từng lượt.}
+\label{fig:e15-grafana}
+\end{figure}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.85\textwidth]{images/grafana-step-20261212-hpa.png}
+\caption{Số replica HPA của \texttt{razzia-socket} và số node EKS. HPA thu pod 6$\to$4$\to$3 trong khoảng 17:24--17:27, đúng lúc lượt B2 bị ngắt 246 kết nối.}
+\label{fig:e15-hpa}
+\end{figure}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=\textwidth]{images/cloudwatch-step-20261212-rds-redis.png}
+\caption{CPU và số kết nối RDS so với Redis (dữ liệu Amazon CloudWatch, chu kỳ 60\,s, giá trị lớn nhất). Ở lượt 10 phòng, kết nối RDS tăng lên 53 và CPU lên 61,6\%; Redis CPU luôn dưới 5\%.}
+\label{fig:e15-rds}
+\end{figure}
+
+\subsubsection{Phân tích}
+\textbf{Giới hạn tải của một phòng.} Ở 1.000 người, hệ thống đạt ngưỡng ở hai trên ba lần (p95 346 và 362\,ms, 0\% lỗi, đủ 8.000 đáp án). Ở 1.500 người, ACK client vượt ngưỡng ở cả 3 lần (657--736\,ms), dù không mất đáp án và kiểm toán 0 sai lệch. Ở 2.000 người, chính server cũng chậm đi (p95 358\,ms, p99 1,8\,s) dù HPA đã mở rộng tối đa 6 replica. Vậy với tiêu chí p95 $\le 500$\,ms, \textbf{giới hạn của một phòng nằm trong khoảng 1.000 đến 1.500 người}.
+
+\textbf{Độ trễ nằm ở đâu.} Ở 1.500 người, server xử lý một đáp án chỉ mất p95 khoảng 85\,ms, nhưng ACK client khoảng 700\,ms. Phần chênh lệch đến từ việc phát tin hàng loạt (câu hỏi, kết quả, bảng xếp hạng) tới toàn bộ người chơi, và từ máy phát tải đã bão hòa. CPU máy phát tải chạm 100\% đúng theo nhịp các đợt phát tin, và luôn có một pod socket (nhiều khả năng là coordinator) dùng CPU gấp khoảng đôi các pod còn lại. Như vậy, với phòng rất lớn, nút thắt là việc phát tin cho số đông qua một coordinator duy nhất, chưa phải phần ghi đáp án.
+
+\textbf{HPA thu pod làm ngắt kết nối.} Ở lượt B2, việc HPA thu pod (4$\to$3) ngắt 246 kết nối WebSocket và làm p95 tăng lên 655\,ms. Không mất đáp án, nhờ outbox và lease chuyển sang pod khác. HPA đo theo CPU chưa phù hợp với kết nối giữ lâu như WebSocket.
+
+\textbf{Chia nhiều phòng: nút thắt chuyển xuống tầng dữ liệu.} Ở 500 người (05/12), chia 10 phòng làm p95 giảm 44\%. Nhưng ở 1.500 người, chia 10 phòng làm hệ thống gãy (ACK server p95 4,3\,s, 26,4\% người chơi thiếu đáp án), trong khi CPU RDS lên 61,6\% và số kết nối tăng gấp đôi (53), còn Redis gần như không tải. Mười coordinator cùng ghi vào một RDS \texttt{db.t4g.micro} làm tầng dữ liệu dùng chung trở thành nút thắt tiếp theo. Vì CPU RDS lấy theo chu kỳ 1 phút, đây là bằng chứng có tương quan, chưa phải chứng minh nhân quả trực tiếp.
+
+\textbf{Tính đúng đắn khi quá tải.} Ở cả 8 lượt, kể cả các lượt gãy, \texttt{score\_audit} đều bằng 0 và Kafka lag luôn về 0 sau mỗi lượt. Khi quá tải, hệ thống chậm đi chứ không tính sai điểm.
+
+\subsubsection{Hạn chế của phép đo}
+\begin{itemize}
+  \item Chỉ có một máy phát tải 2 vCPU (tài khoản bị hạn mức 8 vCPU On-Demand; SCP chặn tạo máy Spot). Từ 1.500 người, máy phát tải bão hòa nên ACK client bị thổi phồng; ở các mức này nhóm dùng ACK server làm chính.
+  \item Mỗi mức chỉ lặp 3 lần; mức 10 phòng và 2.000 người chỉ chạy 1 lần. Chưa đo các bậc ở giữa (1.100--1.400 người).
+  \item Các lượt chạy liền nhau nên số replica lúc bắt đầu khác nhau giữa các lần lặp; đây là nguyên nhân của lần B2 bất thường.
+  \item CloudWatch RDS chu kỳ 1 phút; ACK server là phân vị nội suy từ histogram Prometheus.
+  \item Số đo trong cùng Region; người chơi ở Việt Nam còn chịu thêm khoảng 190\,ms RTT.
+\end{itemize}
+
+\subsubsection{Đề xuất khi đưa vào sản phẩm thực tế}
+\begin{enumerate}
+  \item \textbf{Tầng dữ liệu đa AZ, đa bản sao:} RDS Multi-AZ hoặc Aurora, RDS Proxy để gom kết nối của nhiều coordinator và Lambda, read replica cho truy vấn đọc; Kafka 3 broker hoặc Amazon MSK; ElastiCache có replica.
+  \item \textbf{Tách broadcast của phòng siêu lớn khỏi coordinator:} coordinator chỉ quyết định trạng thái; việc phát tin tới người chơi do các pod đang giữ kết nối tự đảm nhận qua Redis pub/sub; gộp hoặc nén bảng xếp hạng.
+  \item \textbf{Autoscaling cho kết nối giữ lâu:} tăng thời gian chờ trước khi thu pod, thêm \texttt{preStop} để rút kết nối từ từ, co giãn theo số kết nối thay vì theo CPU.
+  \item \textbf{Tối ưu chi phí giám sát:} Container Insights làm chi phí tăng từ khoảng 5,3 lên khoảng 14\,USD/ngày; nên giữ Prometheus/Grafana trong cụm, lọc log và chỉ bật Container Insights khi điều tra sự cố.
+  \item \textbf{Quy trình đo chuẩn:} nhiều máy phát tải, lặp ít nhất 5 lần, step test mịn quanh vùng ngưỡng, báo cáo trung bình $\pm$ CI 95\%.
+\end{enumerate}

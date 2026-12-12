@@ -244,3 +244,19 @@
 - **Kiểm toán toàn cục & Thu hồi tài nguyên:**
   - Truy vấn tổng kết sau toàn bộ **54 phòng** trên RDS ghi nhận **42.602 đáp án** (`5.973` dòng `results`), phân phối trên 3 partition Kafka lần lượt **`17.613` / `9.856` / `15.133`** bản tin, **`score_audit` toàn cục = `0` dòng sai lệch**.
   - Sau khi tải `4-autoscale` kết thúc, HPA tự hạ `razzia-socket` từ `6 → 2` replica và Cluster Autoscaler tự thu hồi các node Spot dư về trạng thái ổn định. Máy EC2 phát tải tạm thời `i-0fecb64a5d73c25b3` và SG `sg-09e19cae727467d43` đã được xóa sạch ngay sau khi lưu kết quả; ảnh chụp trực tiếp dashboard Grafana lưu tại `docs/assets/grafana-live-load.png`.
+
+---
+
+### E15: Step test ngưỡng chịu tải, lặp 3 lần (12/12/2026)
+
+- **Mục tiêu:** trả lời nhận xét của thầy: giới hạn tải tối đa, khoảng tin cậy, thành phần gãy trước.
+- **Cấu hình:** EKS Sydney 2 node m7i-flex.large (On-Demand 2a + Spot 2b), HPA socket 2–6 tại CPU 60%, RDS db.t4g.micro, Redis cache.t4g.micro. Một máy phát tải c7i-flex.large (2a); không thêm được máy thứ hai (hạn mức 8 vCPU On-Demand, SCP chặn Spot). Quiz 8 câu, `ANSWER_MODE=random`. Dữ liệu thô: `role-d/experiments/step-20261212/`.
+- **Ngưỡng đặt ra:** ACK p95 ≤ 500 ms, lỗi ≤ 1%.
+- **Kết quả (client p95 / server p95 `razzia_answer_ack_seconds`, đáp án, lỗi, máy phát tải CPU max 1 s):**
+  - 1000×1 phòng: 346/40, 362/48, 655/734 ms; 8.000/8.000 cả 3 lần; 0%; CPU 75–84%. Lần 3 bị HPA hạ 4→3 pod lúc bắt đầu: 246 `ws close 1005`, client tự nối lại, không mất đáp án.
+  - 1500×1 phòng: 736/93, 725/87, 657/75 ms; 12.000/12.000; 0%; máy phát tải chạm 100% theo đợt broadcast nên số client bị thổi phồng; dùng số server: 84,8 ± 21,8 ms (n=3, CI 95%).
+  - 1500×10 phòng: 3.563/4.278 ms; 11.573/12.000; 26,4% người chơi thiếu 1–2 đáp án (đóng câu trước khi nhận); RDS CPU max 61,6%, kết nối 53 (gấp đôi lượt 1 phòng); Redis CPU < 3%.
+  - 2000×1 phòng (1 lần): 1.164/358 ms (server p99 1.842 ms); 16.000/16.000; 0%; HPA 4→6; RDS CPU 50%.
+  - Audit `score_audit` = 0 ở mọi lượt.
+- **Kết luận:** giới hạn 1 phòng theo tiêu chí p95 ≤ 500 ms nằm giữa 1.000 và 1.500 người (đo từ client). Server vẫn xử lý dưới 100 ms tới 1.500 người; vượt 2.000 thì đuôi phía server tăng mạnh. Chia 10 phòng ở 1.500 người gãy vì nhiều coordinator cùng ghi vào một RDS micro (CPU và kết nối gấp đôi) — tầng dữ liệu là nút thắt tiếp theo. HPA thu pod giữa ván làm rớt kết nối WebSocket.
+- **Chi phí:** khoảng 1 giờ máy phát tải + cụm đang chạy, ước tính dưới 1 USD.
